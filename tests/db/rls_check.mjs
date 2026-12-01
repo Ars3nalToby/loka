@@ -33,7 +33,7 @@ await db.exec(`
   grant execute on function auth.uid() to anon, authenticated;
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-for (const f of ['001_init.sql', '002_lock_functions.sql', '003_lister_name.sql', '004_admin_emails.sql', '005_contact_reveal_limit.sql', '006_owner_alerts_report_guard.sql', '007_wanted.sql', '008_post_limit_qa_close.sql', '009_audit_fixes.sql'])
+for (const f of ['001_init.sql', '002_lock_functions.sql', '003_lister_name.sql', '004_admin_emails.sql', '005_contact_reveal_limit.sql', '006_owner_alerts_report_guard.sql', '007_wanted.sql', '008_post_limit_qa_close.sql', '009_audit_fixes.sql', '010_contact_insert_review.sql'])
   await db.exec(readFileSync(new URL('../../supabase/migrations/' + f, import.meta.url), 'utf8'));
 await db.exec(`insert into auth.users(id) values ('${A}'),('${B}'),('${ADM}'); update public.profiles set is_admin = true where id = '${ADM}';`);
 ok((await db.query('select count(*)::int c from public.suburbs')).rows[0].c === 53, '53 suburbs loaded from js/suburbs.js');
@@ -76,9 +76,11 @@ ok(!!r.err, 'an owner cannot hand a room to someone else');
 // Visibility before and after review
 r = await as('anon', `select id from public.homes`);
 ok(r.rows.length === 0, 'a pending room is invisible to the public');
+// Like the app: the contact goes in right after the room, while it is still pending (010 sends a
+// published room back to review if a contact is added later).
+await as(A, `insert into public.home_contacts(home_id, contact) values ($1, 'wechat: amy_bne')`, [h1]);
 r = await as(ADM, `update public.homes set status = 'published' where id = $1`, [h1]);
 ok(!r.err && r.n === 1, 'an admin can publish');
-await as(A, `insert into public.home_contacts(home_id, contact) values ($1, 'wechat: amy_bne')`, [h1]);
 r = await as('anon', `select id from public.homes`);
 ok(r.rows.length === 1, 'the published room is visible to the public');
 r = await as('anon', `select contact from public.home_contacts`);
@@ -272,6 +274,29 @@ r = await as(B, `insert into public.jobs(title,area,pay,casual,decl_award_pay,de
 ok(/fw_min_wage_2026/.test(r.err || ''), '[009] a casual job under $33.05/h is refused');
 r = await as(B, `insert into public.jobs(title,area,pay,casual,decl_award_pay,decl_no_cash_only,decl_true) values ('Shop assistant','Sunnybank',26.44,false,true,true,true)`);
 ok(!r.err, '[009] a permanent job at the national minimum is allowed');
+
+// [010] A published room must not end up with a contact nobody reviewed. 009 only watched UPDATE/DELETE
+// on the contact row of the room it now points at, so: move room 10's contact onto room 11 (11 goes to
+// review, 10 stays published with no contact), then INSERT a new contact for room 10 — never reviewed.
+const pub = async t => (await db.query(`insert into public.homes(owner,type,agr,title,area,rent,bond,adv_weeks,decl_fixed_price,decl_bond_rta,decl_sublet_ok,decl_true,status)
+  values ('${A}','room','room',$1,'Sunnybank',250,1000,2,true,true,true,true,'published') returning id`, [t])).rows[0].id;
+const h10 = await pub('Room ten'), h11 = await pub('Room eleven');
+await db.query(`insert into public.home_contacts values ($1, 'wechat: amy_ten')`, [h10]);
+r = await as(A, `update public.home_contacts set home_id = $2 where home_id = $1`, [h10, h11]);
+ok(!r.err && r.n === 1, '[010] setup: owner moved a contact from one room to another');
+r = await db.query(`select status from public.homes where id = $1`, [h10]);
+ok(r.rows[0].status === 'pending', '[010] the room a contact was moved away from goes back to review');
+await db.query(`update public.homes set status = 'published' where id = $1`, [h10]);
+r = await as(A, `insert into public.home_contacts values ($1, 'wechat: scammer_99')`, [h10]);
+ok(!r.err, '[010] setup: owner added a contact to a published room');
+r = await db.query(`select status from public.homes where id = $1`, [h10]);
+ok(r.rows[0].status === 'pending', '[010] adding a contact to a published room sends it back to review');
+const Q = '10101010-1010-1010-1010-101010101010';
+await db.query(`insert into auth.users(id) values ($1)`, [Q]);
+r = await as(Q, ...ins(home({ title: 'Fresh room', owner: Q })));
+const h12 = r.rows?.[0]?.id;
+r = await as(Q, `insert into public.home_contacts values ($1, 'wechat: amy_new')`, [h12]);
+ok(!r.err, '[010] a lister can still add the contact to a brand-new room');
 
 console.log(fails ? `\n${fails} FAILED` : '\nAll database checks passed.');
 process.exit(fails ? 1 : 0);

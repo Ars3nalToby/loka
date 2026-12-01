@@ -68,3 +68,16 @@ npx eslint@9 <scripts in index.html order>   # see HANDOFF.md for the one-liner
   emails to any address and use up the 30/hour SMTP cap / Resend's 100/day. Supabase Auth → Bot and
   Abuse Protection (Turnstile) is the fix when it becomes a problem.
 - Tested offline: tests/db/rls_check.mjs [008] checks (4 failed before 008, all pass after).
+
+## Weekly maintenance 1 Dec 2026 (migration 010, written, NOT applied live yet)
+- Gap in 009: "a changed contact goes back to review" fired only on UPDATE/DELETE and only for the
+  listing the contact row points to afterwards. A lister could move the reviewed contact of published
+  room A onto their own room B (only B went to review), then INSERT a new, never-reviewed contact for
+  room A, which stayed published. Same for jobs and 求租 wanted posts.
+- 010 fires the trigger on INSERT too, and on UPDATE sends both the old and the new listing back to
+  review. The app's normal flow (contact added right after a new, still-pending post) is unchanged.
+- Tested offline: tests/db/rls_check.mjs [010] (2 attack checks failed before 010, all 91 pass after).
+- Live state 1 Dec: RLS on all 11 public tables; only reveal_contact callable by signed-in users;
+  009 objects present live but 009 is not listed in supabase_migrations (applied in the SQL Editor).
+- Defence in depth, not urgent: anon/authenticated still hold Supabase's default TRUNCATE/TRIGGER/
+  REFERENCES table grants. The REST API cannot issue TRUNCATE, so not exploitable today.
