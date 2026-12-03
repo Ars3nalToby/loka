@@ -11,4 +11,7 @@ const BRAND={contact:'hello@lokabne.au',instagram:'',threads:'',en:'Loka',zh:'�
 // phone stays false until an SMS provider is set up in Supabase (it costs money per SMS).
 // Loka's own project (Sydney, created 19 Nov 2026). google stays false until a Google OAuth client is
 // set up in Supabase → Authentication → Providers.
+// Owner's rule (2 Dec 2026): no fake or sample data on the live site. It starts empty and fills with real posts.
+// Samples still show on localhost (tests, demos) unless the address has ?nosample.
 const AUTH={url:'https://ksnjvgfptqhtydcmmqwm.supabase.co',key:'sb_publishable_JIlgPYIVzeFqupY1WANZxw_J9gomZjO',google:false,email:true,phone:false};
+const NO_SAMPLES=!!AUTH.url&&(!/^(localhost|127\.)/.test(location.hostname)||/[?&]nosample\b/.test(location.search));

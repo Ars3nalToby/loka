@@ -42,8 +42,9 @@ async function dbLoad(){if(!dbLive()||DB.loading)return;DB.loading=true;
   const hs=h.data.map(fromHome),js=j.data.map(fromJob);
   hs.forEach(x=>{const c=keep(S.homes,x.id);if(c)x.contact=c});js.forEach(x=>{const c=keep(S.jobs,x.id);if(c)x.contact=c});
   // Samples stay until the first real listing of that kind is published.
-  S.homes=hs.some(x=>x.status==='published')?hs:[...hs,...sample.homes];
-  S.jobs=js.some(x=>x.status==='published')?js:[...js,...sample.jobs];
+  // Live site (NO_SAMPLES, owner's rule 2 Dec 2026): never mix samples in.
+  S.homes=NO_SAMPLES||hs.some(x=>x.status==='published')?hs:[...hs,...sample.homes];
+  S.jobs=NO_SAMPLES||js.some(x=>x.status==='published')?js:[...js,...sample.jobs];
   DB.wantOk=!w.error;if(w.error)console.warn('Loka wanted posts unavailable',w.error);else{const ws=w.data.map(fromWanted);ws.forEach(x=>{const c=keep(S.wanted||[],x.id);if(c)x.contact=c});S.wanted=ws}
   DB.on=true;DB.err='';
   if(AUTHU){const p=await sb.from('profiles').select('is_admin').eq('id',AUTHU.id).maybeSingle();DB.admin=!!(p.data&&p.data.is_admin)}else DB.admin=false;

@@ -178,7 +178,7 @@ The owner wants 美术感: editorial, warm, calm. Not a dashboard. Not dark.
 - `js/store.js` becomes the single data interface (`listHomes`, `getHome`, `createHome`,
   ...). The rest of the app must not know whether data came from Supabase or the device.
 - The public `anon` key may live in the repo. The `service_role` key must never.
-- Keep the sample listings for visitors when the database is empty, each tagged "Sample".
+- ~~Keep the sample listings for visitors when the database is empty~~ **Superseded by the owner, 2 Dec 2026: no sample data on the live site.** `NO_SAMPLES` (js/config.js) is true on lokabne.au; samples remain only on localhost for tests. Enforced by tests/e2e/empty_check.py.
 
 Done when: a room posted on one phone appears on another after admin approval, and a direct
 API call that tries bond of 6 weeks, or tries to self-verify, is rejected by the database.

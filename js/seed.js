@@ -33,3 +33,7 @@ function seedQA(){return[
  {id:'q1',q:'Landlord wants the bond in cash with no receipt. What do I do? · 房东要现金押金又不给收据，怎么办？',area:'Sunnybank',by:'Amy',ago:5,a:[{by:'Loka',text:'Ask for a receipt and the RTA bond number. In Queensland a bond has to be lodged with the RTA within 10 days. 要收据和 RTA 押金编号；昆州押金须在 10 天内存入 RTA。'}]},
  {id:'q2',q:'Single room in Sunnybank Hills: what should I check before I say yes? · Sunnybank Hills 单间，答应之前要确认什么？',area:'Sunnybank Hills',by:'小林',ago:20,a:[{by:'Kelvin',text:'Ask if bills are included, how many people share the bathroom, and the minimum stay. 先问包不包水电网、几个人共用卫生间、最短租期。'}]},
  {id:'q3',q:'Sunnybank to UQ without a car: what works for you? · 没车从 Sunnybank 去 UQ，大家怎么走？',area:'Sunnybank',by:'Jun',ago:30,a:[]}]}
+// The live site (NO_SAMPLES) starts with these empty. Same shape as seed().
+function emptySeed(){const s=seed();for(const k of Object.keys(s))if(Array.isArray(s[k])&&k!=='done')s[k]=[];return s}
+// ids used by seed()/seedQA(), so samples saved on a phone before 3 Dec 2026 can be removed.
+function sampleIds(){const s=seed(),ids=new Set();for(const k of Object.keys(s))if(Array.isArray(s[k]))s[k].forEach(x=>x&&x.id&&ids.add(x.id));seedQA().forEach(x=>ids.add(x.id));return ids}

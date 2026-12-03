@@ -89,3 +89,11 @@ document.addEventListener('focusin',e=>{const f=e.target;if(!f.matches||!f.match
  if(f.closest('#sheet'))setTimeout(()=>{try{f.scrollIntoView({block:'center',behavior:'smooth'})}catch(_){}},300)});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing)return;const f=e.target,a=f&&f.dataset&&f.dataset.enter;if(!a)return;
  const btn=document.querySelector('#sheet [data-a="'+a+'"]');if(btn){e.preventDefault();btn.click()}});
+// The live board starts empty (owner's rule: no sample data). Say so plainly and give the next step,
+// instead of "no match", which sounds like a filter problem.
+function emptyBoard(kind){const T={
+ homes:[t('No rooms yet. Loka just opened.','还没有房源，Loka 刚刚开张。'),t('Every room is real and checked by a person before it appears. Post what you need and new rooms that fit will find you.','每间房都是真实的，上线前经人工审核。先发个求租，合适的新房源会来找你。'),`<button class="btn" data-a="tab" data-v="wanted">${t('Post what you need · 求租','发布求租')}</button><button class="btn ghost" data-a="newhome">+ ${t('List a room, free','免费发布房源')}</button>`],
+ jobs:[t('No jobs yet. Loka just opened.','还没有工作，Loka 刚刚开张。'),t('Every job is checked by a person and must pay at least the national minimum.','每份工作都经人工审核，时薪不得低于全国最低工资。'),`<button class="btn" data-a="newjob">+ ${t('Post a job','发布工作')}</button>`],
+ help:[t('No favours yet.','还没有求助。'),t('Need a pickup, a hand moving or someone to translate at an inspection? Be the first to post.','需要接机、搬家帮手或看房翻译？第一个发布吧。'),''],
+ ask:[t('No questions yet.','还没有问题。'),t('Ask about renting, work or getting around. Someone who has been here longer may know.','问租房、工作或出行的事，来得早的人可能知道。'),'']}[kind];
+ return `<div class="card empty-board"><div class="tt">${T[0]}</div><div class="meta">${T[1]}</div>${T[2]?`<div class="cta">${T[2]}</div>`:''}</div>`}

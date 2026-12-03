@@ -15,17 +15,17 @@ function render(){
   ${ticker()}
   <button class="landed" data-a="tab" data-v="landed"><span class="lb-p" aria-hidden="true">✈︎</span><span><b>${t('Just landed in Brisbane?','刚落地布里斯班？')}</b><i>${t('Airport to city, 50c transport, SIM, safe numbers. Works offline.','机场进城、50 分车资、手机卡、紧急电话。离线也能看。')}</i></span><em>→</em></button>
   ${liveStrip()}
-  <div class="demo">${DB.on?(S.homes.some(x=>x.db&&x.status==='published')?t('Live beta. Every listing is checked by a person before it appears.','公测版：每条信息上线前都由人工审核。'):t('Live beta. Listings tagged Sample are examples until the first real ones are approved.','公测版：标着"示例"的房源和工作仅作示范，等第一批真实信息审核通过后替换。')):t('Demo build with sample listings. Data stays on this phone until the shared database is connected.','演示版，房源和工作均为示例；数据只存在这台手机上。')}</div>
+  <div class="demo">${NO_SAMPLES?(S.homes.some(x=>x.db&&x.status==='published')?t('Live beta. Every listing is checked by a person before it appears.','公测版：每条信息上线前都由人工审核。'):t('Just opened. Every room and job here is real and checked by a person first, so the board starts empty. Post what you need and new rooms will find you.','刚刚开张。这里每条房源和工作都是真实的，并经人工审核，所以一开始是空的。发个求租，新房源会来找你。')):DB.on?(S.homes.some(x=>x.db&&x.status==='published')?t('Live beta. Every listing is checked by a person before it appears.','公测版：每条信息上线前都由人工审核。'):t('Live beta. Listings tagged Sample are examples until the first real ones are approved.','公测版：标着"示例"的房源和工作仅作示范，等第一批真实信息审核通过后替换。')):t('Demo build with sample listings. Data stays on this phone until the shared database is connected.','演示版，房源和工作均为示例；数据只存在这台手机上。')}</div>
   <div class="duo">
-   <button class="hero r" data-a="tab" data-v="homes"><span class="e">${HERO_ART.rooms}</span><div class="n">${t('Rooms','招租')}</div><div class="d">${S.homes.length} ${t('listed','条')} · ${t('from','最低')} $${Math.min(...S.homes.map(x=>x.rent))}/${t('wk','周')}</div></button>
-   <button class="hero j" data-a="tab" data-v="jobs"><span class="e">${HERO_ART.jobs}</span><div class="n">${t('Jobs','找工')}</div><div class="d">${S.jobs.length} ${t('listed','条')} · ${t('up to','最高')} $${Math.max(...S.jobs.map(x=>x.pay))}/${t('hr','时')}</div></button>
+   <button class="hero r" data-a="tab" data-v="homes"><span class="e">${HERO_ART.rooms}</span><div class="n">${t('Rooms','招租')}</div><div class="d">${S.homes.length?`${S.homes.length} ${t('listed','条')} · ${t('from','最低')} $${Math.min(...S.homes.map(x=>x.rent))}/${t('wk','周')}`:t('First rooms on the way','首批房源审核中')}</div></button>
+   <button class="hero j" data-a="tab" data-v="jobs"><span class="e">${HERO_ART.jobs}</span><div class="n">${t('Jobs','找工')}</div><div class="d">${S.jobs.length?`${S.jobs.length} ${t('listed','条')} · ${t('up to','最高')} $${Math.max(...S.jobs.map(x=>x.pay))}/${t('hr','时')}`:t('Never under the minimum','绝不低于最低工资')}</div></button>
   </div>
   ${wantedBar()}
   ${landlordCard()}
   ${lokaWay()}
   <button class="match" data-a="match"><span><b>${t('Match me in 3 taps','三步帮我配')}</b><i>${t('Budget, side of town, language. Get a room and a job that fit together.','预算、区域、语言，配出能一起成立的房和工。')}</i></span><em>→</em></button>
-  <div class="sec row2"><span>${t('New rooms','新上房源')}</span><button class="link sm" data-a="tab" data-v="homes">${t('See all','查看全部')} →</button></div>
-  <div class="strip">${[...S.homes].sort((a,b)=>(a.ago||0)-(b.ago||0)).slice(0,4).map(x=>`<button class="mini-room" data-a="home" data-v="${x.id}"><div class="pic">${art(x)}</div><div class="mr-b"><span class="price">$${x.rent}<small>/${t('wk','周')}</small></span><span class="mr-a">${ico('pin')} ${esc(x.area)}</span></div></button>`).join('')}</div>
+  ${S.homes.length?`<div class="sec row2"><span>${t('New rooms','新上房源')}</span><button class="link sm" data-a="tab" data-v="homes">${t('See all','查看全部')} →</button></div>
+  <div class="strip">${[...S.homes].sort((a,b)=>(a.ago||0)-(b.ago||0)).slice(0,4).map(x=>`<button class="mini-room" data-a="home" data-v="${x.id}"><div class="pic">${art(x)}</div><div class="mr-b"><span class="price">$${x.rent}<small>/${t('wk','周')}</small></span><span class="mr-a">${ico('pin')} ${esc(x.area)}</span></div></button>`).join('')}</div>`:''}
   <div class="sec">${t('Where things are','都在哪儿')}</div><div class="map">${mapSvg()}</div>${mapLegend()}<div class="note">${t('Tap a pin or a zone to open the room map there. Squares are campuses.','点地图上的数字或区域，直接打开那一区的房源地图。黑色方块是大学校区。')}</div>
   <div class="sec">${t('More on Loka','Loka 还能做什么')}</div>
   <div class="tiles">
@@ -40,7 +40,7 @@ function render(){
   <button class="gcta" data-a="tab" data-v="guides"><span class="gc-i">📕</span><span><b>${t('How to play Brisbane','布村怎么玩')}</b><i>${t('Creator-style day plans, joined to today’s real events.','像博主那样的攻略，接上今天真实的活动。')}</i></span><em>→</em></button>
   ${landmarksHtml()}
   ${slangCard()}
-  <div class="res">${t('Loka is flagging','Loka 目前标记出')} <b>${bad}</b> ${t('sample listings that break a rule: bond over 4 weeks or pay under the minimum.','条违规示例：押金超过 4 周或时薪低于最低工资。')}</div><button class="link" data-a="tab" data-v="about">${t('How Loka works and the listing rules','Loka 怎么运作 · 发布规则')}</button>`;
+  ${NO_SAMPLES?'':`<div class="res">${t('Loka is flagging','Loka 目前标记出')} <b>${bad}</b> ${t('sample listings that break a rule: bond over 4 weeks or pay under the minimum.','条违规示例：押金超过 4 周或时薪低于最低工资。')}</div>`}<button class="link" data-a="tab" data-v="about">${t('How Loka works and the listing rules','Loka 怎么运作 · 发布规则')}</button>`;
   if(need.length)h+=`<div class="sec">${t('One spot short','就差一个')}</div>`+need.map(q=>`<button class="card" data-a="open" data-v="${q.id}"><div class="row"><div><div class="tt">${sp(q.sport)[0]} ${esc(q.title)}</div><div class="meta">${when(q.start)} · ${esc(q.area)}</div></div>${badge(q)}</div></button>`).join('');
  }
  if(tab==='homes'){
@@ -76,15 +76,15 @@ function render(){
  if(tab==='help'){
   h+=back+`<h1>${t('Need a hand? <em>Name the price.</em>','找人帮忙？<em>明码标价。</em>')}</h1><div class="sub">${t('Airport pickups, moving, translation at inspections, coaching.','接机、搬家、看房翻译、陪练。')}</div>`;
   h+=S.tasks.map(k=>`<div class="card"><div class="row"><div><div class="tt">${esc(k.title)}</div><div class="meta">${esc(k.area)} · ${t('posted by','发布人')} ${esc(k.by)}</div></div><span class="badge b-open">$${k.reward}</span></div>
-   <div class="foot"><span>${k.helpers.length} ${t('offered to help','人愿意帮')}</span><button data-a="offer" data-v="${k.id}" style="color:var(--lime);font-weight:700">${k.helpers.includes(S.me)&&S.me?t('Offered ✓','已报名 ✓'):t('I can help','我可以帮')}</button></div></div>`).join('');
+   <div class="foot"><span>${k.helpers.length} ${t('offered to help','人愿意帮')}</span><button data-a="offer" data-v="${k.id}" style="color:var(--lime);font-weight:700">${k.helpers.includes(S.me)&&S.me?t('Offered ✓','已报名 ✓'):t('I can help','我可以帮')}</button></div></div>`).join('')||emptyBoard('help');
   h+=`<div class="note">${t('Payment is settled directly between the two people. Loka does not hold money in this version.','由双方直接结算，本版本 Loka 不经手资金。')}</div><button class="btn" data-a="newtask">+ ${t('Post a task','发布任务')}</button>`;
  }
  if(tab==='earn'){const mx=Math.max(...S.scouts.map(x=>x.earned));
   h+=back+`<h1>${t('Seen a room or a job? <em>Share it.</em>','看到空房或招工？<em>发出来。</em>')}</h1><div class="sub">${t('Scouts post real rooms and jobs they have seen and help verify listings. Scouts earn points and a badge. Loka pays no cash per move-in or hire.','探房员发布亲眼见到的房源和工作，并协助核实。探房员获得积分和徽章；Loka 不按入住或入职发放现金。')}</div>
   <div class="card">${[['1','Spot a job or room','看到招工或空房','A shop hiring, a room free, anywhere in Brisbane.','店里招人、有房出租，布里斯班任何地方。'],['2','Invite the landlord','邀请房东','Type the room details (never their contact). Send them the link: they check it and post it themselves.','填写房间资料（不填对方联系方式），把链接发给房东，由房东自己核对并发布。'],['3','Earn points','攒积分','Points for each lead that checks out.','线索核实通过即得积分。']].map(x=>`<div class="step"><b>${x[0]}</b><div><div class="tt">${t(x[1],x[2])}</div><div class="meta">${t(x[3],x[4])}</div></div></div>`).join('')}
   <div class="cta"><button class="btn" data-a="scoutnew">${t('Invite a landlord','邀请房东')}</button></div><div class="cta"><button class="btn ghost" data-a="flyer" data-v="landlord">${t('Print a noticeboard flyer','打印公告栏传单')}</button></div></div>
-  <div class="sec">${t('Scout leaderboard','信息员排行榜')}</div><div class="card">${S.scouts.map((x,i)=>`<div class="lb"><span class="rk">${i+1}</span><span style="width:64px;font-weight:600">${esc(x.n)}</span><span class="tr"><i style="width:${x.earned/mx*100}%"></i></span><span class="price" style="font-size:17px">${x.earned}<small> ${t('pts','分')}</small></span></div>`).join('')}</div>
-  <div class="note">${t('Sample leaderboard. Points only: in Queensland, being paid for letting someone else’s property can require a real estate licence.','示例排行榜。只计积分：在昆州，替他人出租房屋并收取报酬可能需要房产中介牌照。')}</div>`;
+  ${S.scouts.length?`<div class="sec">${t('Scout leaderboard','信息员排行榜')}</div><div class="card">${S.scouts.map((x,i)=>`<div class="lb"><span class="rk">${i+1}</span><span style="width:64px;font-weight:600">${esc(x.n)}</span><span class="tr"><i style="width:${x.earned/mx*100}%"></i></span><span class="price" style="font-size:17px">${x.earned}<small> ${t('pts','分')}</small></span></div>`).join('')}</div>
+  <div class="note">${t('Sample leaderboard. Points only: in Queensland, being paid for letting someone else’s property can require a real estate licence.','示例排行榜。只计积分：在昆州，替他人出租房屋并收取报酬可能需要房产中介牌照。')}</div>`:''}`;
  }
  if(tab==='wanted')h+=`<button class="back" data-a="tab" data-v="homes">← ${t('Rooms','招租')}</button>`+wantedHtml();
  if(tab==='ask')h+=askHtml();
@@ -130,7 +130,7 @@ function render(){
   <button class="btn ghost" data-a="tab" data-v="privacy">${t('Privacy','隐私说明')}</button>
   <button class="btn ghost" data-a="tab" data-v="terms">${t('Terms of use','使用条款')}</button>
   ${!DB.on||DB.admin?`<button class="btn ghost" data-a="tab" data-v="admin">${t('Open admin desk','打开管理后台')}</button>`:''}
-  <button class="btn ghost" data-a="reset">${t('Reset demo data','重置演示数据')}</button>`;
+  ${NO_SAMPLES?'':`<button class="btn ghost" data-a="reset">${t('Reset demo data','重置演示数据')}</button>`}`;
  }
  a.innerHTML=h;motion();hdr();if(tab==='home')liveLoad();
  const main=tab==='wanted'?'homes':['help','guide','tools','earn','play','about','rights','today','landed','guides'].includes(tab)?'home':['admin','privacy','terms','check'].includes(tab)?'me':tab;
