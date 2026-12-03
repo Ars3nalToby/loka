@@ -33,7 +33,7 @@ await db.exec(`
   grant execute on function auth.uid() to anon, authenticated;
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-for (const f of ['001_init.sql', '002_lock_functions.sql', '003_lister_name.sql', '004_admin_emails.sql', '005_contact_reveal_limit.sql', '006_owner_alerts_report_guard.sql', '007_wanted.sql', '008_post_limit_qa_close.sql', '009_audit_fixes.sql', '010_contact_insert_review.sql'])
+for (const f of ['001_init.sql', '002_lock_functions.sql', '003_lister_name.sql', '004_admin_emails.sql', '005_contact_reveal_limit.sql', '006_owner_alerts_report_guard.sql', '007_wanted.sql', '008_post_limit_qa_close.sql', '009_audit_fixes.sql', '010_contact_insert_review.sql', '011_revoke_extra_grants.sql'])
   await db.exec(readFileSync(new URL('../../supabase/migrations/' + f, import.meta.url), 'utf8'));
 await db.exec(`insert into auth.users(id) values ('${A}'),('${B}'),('${ADM}'); update public.profiles set is_admin = true where id = '${ADM}';`);
 ok((await db.query('select count(*)::int c from public.suburbs')).rows[0].c === 53, '53 suburbs loaded from js/suburbs.js');
@@ -297,6 +297,18 @@ r = await as(Q, ...ins(home({ title: 'Fresh room', owner: Q })));
 const h12 = r.rows?.[0]?.id;
 r = await as(Q, `insert into public.home_contacts values ($1, 'wechat: amy_new')`, [h12]);
 ok(!r.err, '[010] a lister can still add the contact to a brand-new room');
+
+// [011] RLS does not cover TRUNCATE: a signed-in or signed-out role holding it could empty a table.
+for (const who of ['anon', A]) {
+  r = await as(who, `truncate public.homes`);
+  ok(/permission denied/.test(r.err || ''), `[011] ${who === 'anon' ? 'a visitor' : 'a signed-in user'} cannot empty the rooms table`);
+}
+r = await db.query(`select count(*)::int c from information_schema.role_table_grants where table_schema='public' and grantee in ('anon','authenticated') and privilege_type in ('TRUNCATE','TRIGGER','REFERENCES')`);
+ok(r.rows[0].c === 0, '[011] no table gives the app roles TRUNCATE, TRIGGER or REFERENCES');
+await db.exec(`create table public.zz_later(id int)`);
+r = await db.query(`select count(*)::int c from information_schema.role_table_grants where table_name='zz_later' and grantee in ('anon','authenticated') and privilege_type='TRUNCATE'`);
+ok(r.rows[0].c === 0, '[011] tables added later do not get TRUNCATE either');
+await db.exec(`drop table public.zz_later`);
 
 console.log(fails ? `\n${fails} FAILED` : '\nAll database checks passed.');
 process.exit(fails ? 1 : 0);

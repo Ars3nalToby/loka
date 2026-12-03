@@ -95,6 +95,7 @@ function render(){
  if(tab==='guides')h+=back+guidesHtml();
  if(tab==='check')h+=`<button class="back" data-a="tab" data-v="me">← ${t('Me','我的')}</button>`+checkHtml();
  if(tab==='privacy')h+=`<button class="back" data-a="tab" data-v="me">← ${t('Me','我的')}</button>`+privacyHtml();
+ if(tab==='terms')h+=`<button class="back" data-a="tab" data-v="me">← ${t('Me','我的')}</button>`+termsHtml();
  if(tab==='admin')h+=`<button class="back" data-a="tab" data-v="me">← ${t('Me','我的')}</button>`+((!DB.on||DB.admin)?adminHtml().replace('</h1>','</h1>'+scoutCard()+flyerCard()):adminHtml());
  if(tab==='guide'){
   h+=back+`<h1>${t('Your first 30 days.','落地 30 天。')}</h1><div class="sub">${S.done.length}/${GUIDE.length} ${t('done','已完成')}</div><div class="bar"><i style="width:${S.done.length/GUIDE.length*100}%"></i></div>`;
@@ -127,11 +128,12 @@ function render(){
   <button class="btn ghost" data-a="tab" data-v="rights">${t('Renter rights and who to call','租客权益与求助电话')}</button>
   <button class="btn ghost" data-a="tab" data-v="check">${t('Loka check-up (offline, home screen)','Loka 体检（离线、主屏幕）')}</button>
   <button class="btn ghost" data-a="tab" data-v="privacy">${t('Privacy','隐私说明')}</button>
+  <button class="btn ghost" data-a="tab" data-v="terms">${t('Terms of use','使用条款')}</button>
   ${!DB.on||DB.admin?`<button class="btn ghost" data-a="tab" data-v="admin">${t('Open admin desk','打开管理后台')}</button>`:''}
   <button class="btn ghost" data-a="reset">${t('Reset demo data','重置演示数据')}</button>`;
  }
  a.innerHTML=h;motion();hdr();if(tab==='home')liveLoad();
- const main=tab==='wanted'?'homes':['help','guide','tools','earn','play','about','rights','today','landed','guides'].includes(tab)?'home':['admin','privacy','check'].includes(tab)?'me':tab;
+ const main=tab==='wanted'?'homes':['help','guide','tools','earn','play','about','rights','today','landed','guides'].includes(tab)?'home':['admin','privacy','terms','check'].includes(tab)?'me':tab;
  document.getElementById('nav').innerHTML=[['home',t('Home','首页')],['homes',t('Rooms','招租')],['jobs',t('Jobs','找工')],['ask',t('Ask','问问')],['me',t('Me','我的')]].map(n=>`<button class="${main===n[0]?'on':''}" data-a="tab" data-v="${n[0]}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[n[0]]}</svg>${n[1]}</button>`).join('');
  if(tab==='tools')calc();
  const c=document.getElementById('cnt');if(c)c.textContent=LC;

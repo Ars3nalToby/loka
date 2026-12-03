@@ -81,3 +81,11 @@ npx eslint@9 <scripts in index.html order>   # see HANDOFF.md for the one-liner
   009 objects present live but 009 is not listed in supabase_migrations (applied in the SQL Editor).
 - Defence in depth, not urgent: anon/authenticated still hold Supabase's default TRUNCATE/TRIGGER/
   REFERENCES table grants. The REST API cannot issue TRUNCATE, so not exploitable today.
+
+## Launch-blocker pass 3 Dec 2026 (migrations 010 + 011, both APPLIED LIVE)
+- 010 applied: adding or moving a contact on a published listing sends it back to review.
+- 011: anon/authenticated lose TRUNCATE, TRIGGER, REFERENCES on all public tables and future ones. Closes the
+  "defence in depth" item from 1 Dec.
+- Live after: RLS on all 11 tables, 0 extra grants, advisor only reveal_contact (intended) and leaked-password
+  protection (moot: no passwords, sign-in is by code).
+- Still open: CAPTCHA on sign-in (see 24 Nov note). Terms of use page added; privacy and terms not lawyer-reviewed.

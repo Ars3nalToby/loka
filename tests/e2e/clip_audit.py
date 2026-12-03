@@ -7,7 +7,7 @@ HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(os.path.dir
 from playwright.sync_api import sync_playwright
 srv=subprocess.Popen([sys.executable,os.path.join(HERE,'fixture_server.py'),'8336',ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 U='http://localhost:8336/'
-TABS=['home','homes','jobs','today','landed','guides','rights','play','help','earn','tools','guide','ask','me','about','privacy','check','admin','wanted']
+TABS=['home','homes','jobs','today','landed','guides','rights','play','help','earn','tools','guide','ask','me','about','privacy','terms','check','admin','wanted']
 JS=r"""()=>{const W=innerWidth,out=[];const name=e=>{let s=e.tagName.toLowerCase();if(e.id)s+='#'+e.id;if(e.classList.length)s+='.'+[...e.classList].slice(0,3).join('.');return s};
 const txt=e=>(e.innerText||e.getAttribute('aria-label')||'').trim().replace(/\s+/g,' ').slice(0,40);
 const vis=e=>{const r=e.getBoundingClientRect();if(!r.width||!r.height)return false;const c=getComputedStyle(e);return c.visibility!=='hidden'&&c.display!=='none'&&+c.opacity!==0};
