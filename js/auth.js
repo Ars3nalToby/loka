@@ -34,7 +34,7 @@ let capTok='',capId=null,capBroken=false;
 const capBox=()=>AUTH.captcha?`<div id="au_cap" class="cap"></div>`:'';
 function capMount(){if(!AUTH.captcha)return;capTok='';capId=null;capBroken=false;
  const go=()=>{const el=document.getElementById('au_cap');if(!el||!window.turnstile||el.childElementCount)return;
-  try{capId=window.turnstile.render(el,{sitekey:AUTH.captcha,language:S.lang==='zh'?'zh-cn':'en',theme:document.documentElement.dataset.theme==='dark'?'dark':'light',
+  try{capId=window.turnstile.render(el,{sitekey:AUTH.captcha,size:innerWidth<360?'compact':'flexible',language:S.lang==='zh'?'zh-cn':'en',theme:document.documentElement.dataset.theme==='dark'?'dark':'light',
    callback:k=>{capTok=k;capBroken=false},'expired-callback':()=>{capTok=''},'error-callback':c=>{capTok='';capBroken=true;console.warn('Robot check error',c)}})}catch(e){capBroken=true;console.warn('Robot check unavailable',e)}};
  if(window.turnstile)return go();let s=document.getElementById('cf-ts');
  if(!s){s=document.createElement('script');s.id='cf-ts';s.async=true;s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';document.head.appendChild(s)}
@@ -55,9 +55,9 @@ function authSheet(step){const live=authReady(),dis=live?'':' disabled';step=ste
  <div class="sub">${t('Needed to post a room, see contact details, report a listing or save across devices. Browsing never needs an account.','发布房源、查看联系方式、举报或跨设备收藏才需要登录。浏览房源不需要账户。')}</div>${pre}
  <label class="tick agree"><input type="checkbox" id="au_ok"${dis}><span>${t('I am 18 or older, and I have read the','我已年满 18 岁，并已阅读')} <a href="#" data-a="tab" data-v="privacy">${t('privacy notice','隐私说明')}</a> ${t('and','和')} <a href="#" data-a="tab" data-v="terms">${t('terms of use','使用条款')}</a>.</span></label>
  ${AUTH.google?`<button class="authb g" data-a="au_google"${dis}><span class="gl">${GLOGO}</span>${t('Continue with Google','使用 Google 继续')}</button>`:''}
- ${AUTH.email?`<div class="or"><span>${t('or with your email','或用邮箱')}</span></div><input id="au_email" data-enter="au_email" enterkeyhint="send" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com"${dis}><button class="authb" data-a="au_email"${dis}>${t('Email me a sign-in code','用邮件发验证码')}</button>`:''}
+ ${AUTH.email?`<div class="or"><span>${t('or with your email','或用邮箱')}</span></div><input id="au_email" data-enter="au_email" enterkeyhint="send" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com"${dis}>${capBox()}<button class="authb" data-a="au_email"${dis}>${t('Email me a sign-in code','用邮件发验证码')}</button>`:''}
  ${AUTH.phone?`<div class="or"><span>${t('or with an Australian mobile','或用澳洲手机号')}</span></div><div class="phone"><span>+61</span><input id="au_phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="0412 345 678"${dis}></div><button class="authb" data-a="au_phone"${dis}>${t('Text me a code','短信发验证码')}</button><div class="fine">${t('Your number is only used to send sign-in codes. Loka will never send marketing texts.','手机号只用来发送登录验证码，Loka 绝不会发广告短信。')}</div>`:''}
- ${capBox()}<div class="fine">${t('Loka never asks for ID documents, ID numbers or your date of birth.','Loka 不会要求你提供证件、证件号码或出生日期。')}</div>`);capMount()}
+ ${AUTH.email?'':capBox()}<div class="fine">${t('Loka never asks for ID documents, ID numbers or your date of birth.','Loka 不会要求你提供证件、证件号码或出生日期。')}</div>`);capMount()}
 
 async function authAct(a){if(!authReady()||authBusy)return;
  const need18=()=>{const c=document.getElementById('au_ok');if(c&&!c.checked){toast(t('Please confirm you are 18+ and have read the privacy notice','请先确认已满 18 岁并已阅读隐私说明'));return false}return true};

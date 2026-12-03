@@ -31,6 +31,8 @@ try:
    # 2. with a site key: widget renders; send waits for a token
    pg.evaluate("closeSheet();__calls.length=0;AUTH.captcha='1x00000000000000000000AA';authSheet()");time.sleep(.3)
    if not pg.query_selector('#au_cap i'):bad.append('widget not rendered with a site key')
+   if pg.evaluate("(()=>{const c=document.getElementById('au_cap'),b=document.querySelector('[data-a=au_email]');return !(c&&b&&(c.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING))})()"):bad.append('widget must sit above the send button')
+   if pg.evaluate("document.querySelectorAll('#au_cap').length")!=1:bad.append('more than one widget box')
    pg.check('#au_ok');pg.fill('#au_email','a@example.com');pg.evaluate("authAct('au_email')");time.sleep(.4)
    if pg.evaluate("__calls.length"):bad.append('code sent before the robot check passed')
    pg.evaluate("__cb('tok-123')");pg.evaluate("authAct('au_email')");time.sleep(.4)
