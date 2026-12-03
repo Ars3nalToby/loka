@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 srv=subprocess.Popen([sys.executable,os.path.join(HERE,'fixture_server.py'),'8346',ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 U='http://localhost:8346/?nosample'
 TABS=['home','homes','jobs','today','landed','guides','rights','play','help','earn','tools','guide','ask','me','about','privacy','terms','check','admin','wanted']
-FAKE=['Kelvin','Priya','Wendy','Hannah','Marcus','阿杰','Hotpot table','火锅拼桌','Bubble tea shop','Sunny room near UQ','Demo build','Sample leaderboard','Sample questions','示例问题','sample listings','Reset demo data','0 need players']
+FAKE=['Kelvin','Priya','Wendy','Hannah','Marcus','阿杰','Hotpot table','火锅拼桌','Bubble tea shop','Sunny room near UQ','Demo build','Sample leaderboard','Sample questions','示例问题','sample listings','Reset demo data','0 need players','Google, email or mobile','sign-in link']
 bad=[];errs=[]
 try:
  with sync_playwright() as p:
