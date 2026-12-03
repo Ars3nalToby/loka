@@ -71,3 +71,13 @@ test('while the live database has no wanted table, the 求租 entry points stay 
   ctx.DB.wantOk = false; assert.equal(run('wantedBar()'), '');
   ctx.DB.wantOk = true; assert.match(run('wantedBar()'), /data-v="wanted"/);
 });
+test('求租 page: the area filter only shows when there are posts to filter, and sits below the buttons', () => {
+  Object.assign(ctx, { ZCOL: {}, ico: () => '', zShort: (z) => z, liveTag: () => '', ago: () => '', timeAgo: () => '' }); run('wz=""');
+  ctx.S.wanted = []; const empty = run('wantedHtml()');
+  assert.doesNotMatch(empty, /data-a="wz"/, 'no filter chips on an empty board');
+  assert.match(empty, /empty-board/);
+  ctx.S.wanted = [want()]; const full = run('wantedHtml()');
+  assert.match(full, /data-a="wz"/);
+  const f = full.indexOf('data-a="wz"');
+  assert.ok(full.indexOf('data-a="newwant"') < f && /looking<\/div>\s*$/.test(full.slice(0, f).split('<div class="chips')[0]), 'filter sits right under the count, not glued to the buttons');
+});

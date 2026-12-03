@@ -934,3 +934,11 @@ button,[data-a]{-webkit-tap-highlight-color:transparent;touch-action:manipulatio
 .bar2{flex-wrap:wrap;row-gap:8px}
 .empty-board .cta{flex-direction:column;gap:0}.empty-board .meta{margin-top:6px;line-height:1.5}
 .cap{margin:12px 0 4px;min-height:0}.cap:empty{display:none}
+
+/* ───────── 求租 page: breathing room under the two buttons, filter sits with its list (3 Dec 2026) ───────── */
+.wcta{margin-bottom:8px}
+.wcta .btn{min-height:52px;display:flex;align-items:center;justify-content:center}
+.chips.wzf{margin-top:-2px;margin-bottom:6px}
+.wempty{text-align:center;padding:26px 20px}.wempty .tt{font-size:18px}
+.wcta .btn{padding:12px 10px;white-space:nowrap;font-size:15px}.wcta .btn:first-child{flex:1.25}.wcta .btn:last-child{flex:1}
+@media (max-width:350px){.wcta .btn{font-size:13.5px}}
