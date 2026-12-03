@@ -91,4 +91,4 @@ npx eslint@9 <scripts in index.html order>   # see HANDOFF.md for the one-liner
 - Still open: CAPTCHA on sign-in (see 24 Nov note). Terms of use page added; privacy and terms not lawyer-reviewed.
 
 ## Robot check 3 Dec 2026
-- Turnstile built into sign-in (docs/AUTH.md, steps 1-4). Off until the owner creates the widget and the site key is set.
+- Turnstile built into sign-in (docs/AUTH.md). Site key live 3 Dec; owner enabled CAPTCHA in Supabase 3 Dec.
