@@ -30,7 +30,7 @@ function render(){
   <div class="sec">${t('More on Loka','Loka 还能做什么')}</div>
   <div class="tiles">
    <button class="tile" data-a="tab" data-v="earn"><div class="e">${ico('scout')}</div><div class="n">${t('Be a scout','做探房员')}</div><div class="d">${t('Visit, photograph, verify','实地看房、拍照、核实')}</div></button>
-   <button class="tile" data-a="tab" data-v="play"><div class="e">${ico('squad')}</div><div class="n">${t('Squads','拼局')}</div><div class="d">${need.length} ${t('need players now','个局正在缺人')}</div></button>
+   <button class="tile" data-a="tab" data-v="play"><div class="e">${ico('squad')}</div><div class="n">${t('Squads','拼局')}</div><div class="d">${need.length?`${need.length} ${t('need players now','个局正在缺人')}`:t('Badminton, runs, hotpot','羽毛球、跑步、火锅')}</div></button>
    <button class="tile" data-a="tab" data-v="help"><div class="e">${ico('favour')}</div><div class="n">${t('Favours','帮忙')}</div><div class="d">${t('Pickups, moving, translation','接机、搬家、翻译')}</div></button>
    <button class="tile" data-a="tab" data-v="tools"><div class="e">${ico('tools')}</div><div class="n">${t('Money tools','算账工具')}</div><div class="d">${t('Move-in cost, pay check','入住成本、工资核对')}</div></button>
    <button class="tile" data-a="tab" data-v="guide" style="grid-column:1/3"><div class="e">${ico('guide')}</div><div class="n">${t('First 30 days','落地 30 天')} · ${S.done.length}/${GUIDE.length}</div><div class="d">${t('The checklist and the rules that stop you getting ripped off','落地清单和防坑规则')}</div></button>
