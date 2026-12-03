@@ -14,6 +14,7 @@ python3 tests/e2e/flyer_check.py >/tmp/loka-flyer.txt 2>/dev/null && ok "flyers 
 python3 tests/e2e/empty_check.py >/tmp/loka-empty.txt 2>&1 && ok "live site shows no sample data (EN+中文)" || { bad "empty check"; grep ISSUE /tmp/loka-empty.txt; }
 python3 tests/e2e/captcha_check.py >/tmp/loka-cap.txt 2>&1 && ok "robot check (Turnstile) wired to sign-in" || { bad "captcha check"; tail -5 /tmp/loka-cap.txt; }
 python3 tests/e2e/otp_resume_check.py >/tmp/loka-otp.txt 2>&1 && ok "a sent code can be typed in later or on another device" || { bad "otp resume check"; grep ISSUE /tmp/loka-otp.txt; }
+python3 tests/e2e/nav_layer_check.py >/tmp/loka-nav.txt 2>&1 && ok "bottom bar stays on top (phone + laptop, light + dark)" || { bad "nav layer check"; grep ISSUE /tmp/loka-nav.txt; }
 python3 tests/e2e/pwa_check.py >/tmp/loka-pwa.txt 2>/dev/null; grep -q 'OFFLINE reload ok' /tmp/loka-pwa.txt && grep -q "^errors \[\]" /tmp/loka-pwa.txt && ok "installable app works offline" || { bad "PWA check"; cat /tmp/loka-pwa.txt; }
 git diff --quiet HEAD -- sw.js js css index.html manifest.webmanifest 2>/dev/null || { git diff HEAD -- sw.js | grep -q "VERSION=" && ok "sw VERSION bumped" || bad "app files changed but sw.js VERSION was not bumped"; }
 node tests/secret_scan.mjs >/dev/null && ok "no secret keys (only public keys)" || bad "secret key in repo: remove it and rotate it in Supabase"
