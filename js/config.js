@@ -17,5 +17,5 @@ const AUTH={url:'https://ksnjvgfptqhtydcmmqwm.supabase.co',key:'sb_publishable_J
  // captcha: Cloudflare Turnstile SITE key (public, safe here). Empty = no robot check. The SECRET key goes only into
  // Supabase → Authentication → Attack Protection, never into this repo. Fill this in and deploy BEFORE switching
  // the check on in Supabase, or nobody can sign in.
- captcha:''};
+ captcha:'0x4AAAAAAAGd3hofkz6ms24fo'};
 const NO_SAMPLES=!!AUTH.url&&(!/^(localhost|127\.)/.test(location.hostname)||/[?&]nosample\b/.test(location.search));
