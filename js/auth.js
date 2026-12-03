@@ -30,16 +30,17 @@ const showPhone=p=>p?p.replace(/^\+61(\d{3})(\d{3})(\d{3})$/,'0$1 $2 $3'):'';
 
 // ---------- Robot check (Cloudflare Turnstile, docs/AUTH.md) ----------
 // Only when AUTH.captcha holds a site key. The widget usually passes on its own without a puzzle; each token works once.
-let capTok='',capId=null;
+let capTok='',capId=null,capBroken=false;
 const capBox=()=>AUTH.captcha?`<div id="au_cap" class="cap"></div>`:'';
-function capMount(){if(!AUTH.captcha)return;capTok='';capId=null;
+function capMount(){if(!AUTH.captcha)return;capTok='';capId=null;capBroken=false;
  const go=()=>{const el=document.getElementById('au_cap');if(!el||!window.turnstile||el.childElementCount)return;
   try{capId=window.turnstile.render(el,{sitekey:AUTH.captcha,language:S.lang==='zh'?'zh-cn':'en',theme:document.documentElement.dataset.theme==='dark'?'dark':'light',
-   callback:k=>{capTok=k},'expired-callback':()=>{capTok=''},'error-callback':()=>{capTok=''}})}catch(e){console.warn('Robot check unavailable',e)}};
+   callback:k=>{capTok=k;capBroken=false},'expired-callback':()=>{capTok=''},'error-callback':c=>{capTok='';capBroken=true;console.warn('Robot check error',c)}})}catch(e){capBroken=true;console.warn('Robot check unavailable',e)}};
  if(window.turnstile)return go();let s=document.getElementById('cf-ts');
  if(!s){s=document.createElement('script');s.id='cf-ts';s.async=true;s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';document.head.appendChild(s)}
  s.addEventListener('load',go)}
-function capReady(){if(!AUTH.captcha||capTok)return true;toast(t('One moment: Loka is checking you are a person. Try again in a few seconds.','稍等：Loka 正在确认你不是机器人，几秒后再试。'));return false}
+// If the widget itself failed, let the request go: Supabase decides. A broken widget must never lock everyone out.
+function capReady(){if(!AUTH.captcha||capTok||capBroken)return true;toast(t('One moment: Loka is checking you are a person. Try again in a few seconds.','稍等：Loka 正在确认你不是机器人，几秒后再试。'));return false}
 function capTake(){const k=capTok;capTok='';try{if(window.turnstile&&capId!=null)window.turnstile.reset(capId)}catch(e){}return k||undefined}
 
 // ---------- Sign-in sheet ----------

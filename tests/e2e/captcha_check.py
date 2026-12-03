@@ -42,6 +42,10 @@ try:
    time.sleep(.3);pg.evaluate("__cb('tok-456')");pg.fill('#au_code','123456');pg.evaluate("authAct('au_verify')");time.sleep(.4)
    c=pg.evaluate("__calls")
    if len(c)!=2 or (c[1].get('options') or {}).get('captchaToken')!='tok-456':bad.append('verify step token wrong: %s'%c)
+   # 2b. widget error (e.g. invalid site key, 3 Dec 2026): sending must not be blocked forever
+   pg.evaluate("closeSheet();__calls.length=0;window.turnstile.render=(el,o)=>{o['error-callback']('110100');return 8};authSheet()");time.sleep(.3)
+   pg.check('#au_ok');pg.fill('#au_email','b@example.com');pg.evaluate("authAct('au_email')");time.sleep(.4)
+   if pg.evaluate("__calls.length")!=1:bad.append('a broken widget blocked sign-in (must fail open; Supabase is the gate)')
   if errs:bad.append('page errors: %s'%errs)
 finally: srv.kill()
 for x in bad:print('ISSUE',x)
