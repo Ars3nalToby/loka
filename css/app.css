@@ -933,3 +933,4 @@ button,[data-a]{-webkit-tap-highlight-color:transparent;touch-action:manipulatio
 @media (max-width:360px){.lw-a{width:74px}.lw-phone{font-size:13px;padding:7px 7px}.lw-s{gap:9px}}
 .bar2{flex-wrap:wrap;row-gap:8px}
 .empty-board .cta{flex-direction:column;gap:0}.empty-board .meta{margin-top:6px;line-height:1.5}
+.cap{margin:12px 0 4px;min-height:0}.cap:empty{display:none}

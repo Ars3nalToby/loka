@@ -13,5 +13,9 @@ const BRAND={contact:'hello@lokabne.au',instagram:'',threads:'',en:'Loka',zh:'�
 // set up in Supabase → Authentication → Providers.
 // Owner's rule (2 Dec 2026): no fake or sample data on the live site. It starts empty and fills with real posts.
 // Samples still show on localhost (tests, demos) unless the address has ?nosample.
-const AUTH={url:'https://ksnjvgfptqhtydcmmqwm.supabase.co',key:'sb_publishable_JIlgPYIVzeFqupY1WANZxw_J9gomZjO',google:false,email:true,phone:false};
+const AUTH={url:'https://ksnjvgfptqhtydcmmqwm.supabase.co',key:'sb_publishable_JIlgPYIVzeFqupY1WANZxw_J9gomZjO',google:false,email:true,phone:false,
+ // captcha: Cloudflare Turnstile SITE key (public, safe here). Empty = no robot check. The SECRET key goes only into
+ // Supabase → Authentication → Attack Protection, never into this repo. Fill this in and deploy BEFORE switching
+ // the check on in Supabase, or nobody can sign in.
+ captcha:''};
 const NO_SAMPLES=!!AUTH.url&&(!/^(localhost|127\.)/.test(location.hostname)||/[?&]nosample\b/.test(location.search));

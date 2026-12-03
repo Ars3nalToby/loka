@@ -61,3 +61,18 @@ redirect with PKCE. Not yet tested against a live Supabase project.
 - ACMA SMS Sender ID Register: https://www.acma.gov.au/sms-sender-id-register
 - eSafety social media age restrictions: https://www.esafety.gov.au/about-us/industry-regulation/social-media-age-restrictions
 - OAIC Australian Privacy Principles: https://www.oaic.gov.au/privacy/australian-privacy-principles
+
+## Robot check: Cloudflare Turnstile (built 3 Dec 2026)
+
+Stops bots from making Loka send code emails to random addresses (which would use up Resend's 100/day).
+Code is in `js/auth.js` (capMount/capReady/capTake); CSP in `vercel.json` allows `https://challenges.cloudflare.com`
+for script-src and frame-src only. Tested by `tests/e2e/captcha_check.py` with a stand-in widget (the sandbox cannot
+reach Cloudflare). Off while `AUTH.captcha` is empty.
+
+**Order matters. Doing step 3 before step 2 locks everyone out.**
+1. Owner: Cloudflare dashboard → Turnstile → Add widget. Hostnames: `lokabne.au` (and `www.lokabne.au`). Mode: Managed.
+   Copy the **Site key** (public) and **Secret key** (private).
+2. Assistant: put the Site key into `AUTH.captcha` in `js/config.js`, release check, push, confirm live.
+3. Owner: Supabase → Authentication → Attack Protection (Bot and Abuse Protection) → Enable CAPTCHA protection →
+   provider Turnstile → paste the **Secret key** → Save. The secret never goes in chat or in this repo.
+4. Owner: sign out, sign in again on the phone and in WeChat's browser. If it fails, turn step 3 off first, then report.
