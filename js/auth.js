@@ -28,6 +28,14 @@ function auMobile(raw){let d=String(raw||'').replace(/[\s()\-.]/g,'');
  return /^4\d{8}$/.test(d)?'+61'+d:null}
 const showPhone=p=>p?p.replace(/^\+61(\d{3})(\d{3})(\d{3})$/,'0$1 $2 $3'):'';
 
+// ---------- A code that was sent, kept across reloads (3 Dec 2026) ----------
+// The owner asked for a code, left the page, and had no way back to the box to type it. Remember which email the
+// code went to (this device only, 60 minutes), and let anyone type email + code on any device ("I have a code").
+const OTP_KEY='loka-otp',OTP_MAX=60*60*1000;
+function otpSave(o){try{localStorage.setItem(OTP_KEY,JSON.stringify({kind:o.kind,v:o.v,at:Date.now()}))}catch(e){}}
+function otpLoad(){try{const o=JSON.parse(localStorage.getItem(OTP_KEY)||'null');if(o&&o.v&&Date.now()-o.at<OTP_MAX)return{kind:o.kind==='phone'?'phone':'email',v:String(o.v)};localStorage.removeItem(OTP_KEY)}catch(e){}return null}
+function otpClear(){try{localStorage.removeItem(OTP_KEY)}catch(e){}}
+
 // ---------- Robot check (Cloudflare Turnstile, docs/AUTH.md) ----------
 // Only when AUTH.captcha holds a site key. The widget usually passes on its own without a puzzle; each token works once.
 let capTok='',capId=null,capBroken=false;
@@ -46,30 +54,31 @@ function capTake(){const k=capTok;capTok='';try{if(window.turnstile&&capId!=null
 // ---------- Sign-in sheet ----------
 function authSheet(step){const live=authReady(),dis=live?'':' disabled';step=step||'start';
  const pre=live?'':`<div class="note warn"><b>${t('Preview only.','仅为预览。')}</b> ${t('Sign-in is built but not switched on yet: Loka’s own account database still has to be connected. Nothing you type here is sent anywhere.','登录功能已经做好，但还没启用：Loka 自己的账户数据库还没接上。这里输入的任何内容都不会被发送。')}</div>`;
- if(step==='code'){const em=otpTo.kind==='email';openSheet(`<div class="tt" style="font-size:24px;font-weight:900">${em?t('Enter the code from your email','输入邮件里的验证码'):t('Enter the 6-digit code','输入 6 位验证码')}</div>
-  <div class="sub">${t('Sent to','已发送到')} <b>${esc(em?otpTo.v:showPhone(otpTo.v))}</b>. ${em?t('Type the code from the email from Loka (no-reply@lokabne.au). It can take a minute to arrive.','请输入 Loka（no-reply@lokabne.au）寄来的验证码。邮件可能要一分钟左右才到。'):t('It expires soon, so use it now.','验证码很快过期，请尽快输入。')}</div>
+ if(step==='code'){const ask=!otpTo,em=ask||otpTo.kind==='email';openSheet(`<div class="tt" style="font-size:24px;font-weight:900">${em?t('Enter the code from your email','输入邮件里的验证码'):t('Enter the 6-digit code','输入 6 位验证码')}</div>
+  <div class="sub">${ask?`${t('Type the email you used and the code Loka sent you. This works on any device.','填写你用的邮箱和 Loka 寄给你的验证码，任何设备都可以。')}</div><input id="au_code_email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com"><div class="sub">`:`${t('Sent to','已发送到')} <b>${esc(em?otpTo.v:showPhone(otpTo.v))}</b>. `}${em?t('Type the code from the email from Loka (no-reply@lokabne.au). It can take a minute to arrive. You can leave this page: come back to Sign in, on this device or another, to type it.','请输入 Loka（no-reply@lokabne.au）寄来的验证码。邮件可能要一分钟左右才到。你可以先离开，之后在这台或其他设备点“登录”再输入。'):t('It expires soon, so use it now.','验证码很快过期，请尽快输入。')}</div>
   ${em?`<div class="fine">${t('Not there? Check Junk or Spam. The code works in the browser and in the home-screen app.','没收到？请看看垃圾邮件箱。验证码在浏览器和主屏幕 app 里都能用。')}</div>`:''}
   <input id="au_code" data-enter="au_verify" enterkeyhint="go" inputmode="numeric" autocomplete="one-time-code" maxlength="10" class="otp" placeholder="••••••">
   ${capBox()}<button class="btn" data-a="au_verify">${t('Sign in','登录')}</button><button class="btn ghost" data-a="au_start">${t('Use a different email or number','换一个邮箱或号码')}</button>`);capMount();return}
  openSheet(`<div class="tt" style="font-size:26px;font-weight:900">${t('Sign in to Loka','登录 Loka')}</div>
- <div class="sub">${t('Needed to post a room, see contact details, report a listing or save across devices. Browsing never needs an account.','发布房源、查看联系方式、举报或跨设备收藏才需要登录。浏览房源不需要账户。')}</div>${pre}
+ <div class="sub">${t('Needed to post a room, see contact details, report a listing or save across devices. Browsing never needs an account.','发布房源、查看联系方式、举报或跨设备收藏才需要登录。浏览房源不需要账户。')}</div>${pre}${live&&otpLoad()?`<button class="card otp-wait" data-a="au_code"><div class="tt">${t('Waiting for your code?','在等验证码吗？')}</div><div class="meta">${t('A code was sent to','验证码已寄到')} <b>${esc(otpLoad().v)}</b>. ${t('Tap here to type it in.','点这里输入。')}</div></button>`:''}
  <label class="tick agree"><input type="checkbox" id="au_ok"${dis}><span>${t('I am 18 or older, and I have read the','我已年满 18 岁，并已阅读')} <a href="#" data-a="tab" data-v="privacy">${t('privacy notice','隐私说明')}</a> ${t('and','和')} <a href="#" data-a="tab" data-v="terms">${t('terms of use','使用条款')}</a>.</span></label>
  ${AUTH.google?`<button class="authb g" data-a="au_google"${dis}><span class="gl">${GLOGO}</span>${t('Continue with Google','使用 Google 继续')}</button>`:''}
  ${AUTH.email?`<div class="or"><span>${t('or with your email','或用邮箱')}</span></div><input id="au_email" data-enter="au_email" enterkeyhint="send" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com"${dis}>${capBox()}<button class="authb" data-a="au_email"${dis}>${t('Email me a sign-in code','用邮件发验证码')}</button>`:''}
  ${AUTH.phone?`<div class="or"><span>${t('or with an Australian mobile','或用澳洲手机号')}</span></div><div class="phone"><span>+61</span><input id="au_phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="0412 345 678"${dis}></div><button class="authb" data-a="au_phone"${dis}>${t('Text me a code','短信发验证码')}</button><div class="fine">${t('Your number is only used to send sign-in codes. Loka will never send marketing texts.','手机号只用来发送登录验证码，Loka 绝不会发广告短信。')}</div>`:''}
- ${AUTH.email?'':capBox()}<div class="fine">${t('Loka never asks for ID documents, ID numbers or your date of birth.','Loka 不会要求你提供证件、证件号码或出生日期。')}</div>`);capMount()}
+ ${live&&AUTH.email?`<button class="link" data-a="au_have">${t('Already have a code from Loka? Enter it','已经收到 Loka 的验证码？点这里输入')}</button>`:''}${AUTH.email?'':capBox()}<div class="fine">${t('Loka never asks for ID documents, ID numbers or your date of birth.','Loka 不会要求你提供证件、证件号码或出生日期。')}</div>`);capMount()}
 
 async function authAct(a){if(!authReady()||authBusy)return;
  const need18=()=>{const c=document.getElementById('au_ok');if(c&&!c.checked){toast(t('Please confirm you are 18+ and have read the privacy notice','请先确认已满 18 岁并已阅读隐私说明'));return false}return true};
  authBusy=true;try{
   if(a==='au_google'){if(!need18())return;const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)throw error}
   if(a==='au_email'){if(!need18())return;const v=(document.getElementById('au_email').value||'').trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))return toast(t('Check the email address','请检查邮箱地址'));if(!capReady())return;
-   const {error}=await sb.auth.signInWithOtp({email:v,options:{shouldCreateUser:true,emailRedirectTo:location.origin+'/',data:(typeof srcData==='function'?srcData():undefined),captchaToken:capTake()}});if(error)throw error;otpTo={kind:'email',v};authSheet('code')}
+   const {error}=await sb.auth.signInWithOtp({email:v,options:{shouldCreateUser:true,emailRedirectTo:location.origin+'/',data:(typeof srcData==='function'?srcData():undefined),captchaToken:capTake()}});if(error)throw error;otpTo={kind:'email',v};otpSave(otpTo);authSheet('code')}
   if(a==='au_phone'){if(!need18())return;const p=auMobile(document.getElementById('au_phone').value);if(!p)return toast(t('Enter an Australian mobile, e.g. 0412 345 678','请输入澳洲手机号，例如 0412 345 678'));if(!capReady())return;
-   const {error}=await sb.auth.signInWithOtp({phone:p,options:{data:(typeof srcData==='function'?srcData():undefined),captchaToken:capTake()}});if(error)throw error;otpTo={kind:'phone',v:p};authSheet('code')}
+   const {error}=await sb.auth.signInWithOtp({phone:p,options:{data:(typeof srcData==='function'?srcData():undefined),captchaToken:capTake()}});if(error)throw error;otpTo={kind:'phone',v:p};otpSave(otpTo);authSheet('code')}
   if(a==='au_verify'){const code=(document.getElementById('au_code').value||'').replace(/\D/g,'');if(code.length<6||code.length>10)return toast(t('Type all the digits of the code','请输入完整的验证码'));
-   const q=otpTo.kind==='phone'?{phone:otpTo.v,token:code,type:'sms'}:{email:otpTo.v,token:code,type:'email'};const ck=capTake();if(ck)q.options={captchaToken:ck};const {error}=await sb.auth.verifyOtp(q);if(error)throw error;closeSheet()}
-  if(a==='au_out'){await sb.auth.signOut();closeSheet();toast(t('Signed out','已退出'))}
+   if(!otpTo){const e=((document.getElementById('au_code_email')||{}).value||'').trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))return toast(t('Type the email the code was sent to','请填写收到验证码的邮箱'));otpTo={kind:'email',v:e}}
+   const q=otpTo.kind==='phone'?{phone:otpTo.v,token:code,type:'sms'}:{email:otpTo.v,token:code,type:'email'};const ck=capTake();if(ck)q.options={captchaToken:ck};const {error}=await sb.auth.verifyOtp(q);if(error)throw error;otpClear();otpTo=null;closeSheet()}
+  if(a==='au_out'){otpClear();otpTo=null;await sb.auth.signOut();closeSheet();toast(t('Signed out','已退出'))}
   if(a==='mfa_start'){const {data,error}=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'Loka '+new Date().toISOString().slice(0,10)});if(error)throw error;mfaEnroll=data;accountSheet()}
   if(a==='mfa_confirm'){const code=(document.getElementById('mfa_code').value||'').replace(/\D/g,'');const {error}=await sb.auth.mfa.challengeAndVerify({factorId:mfaEnroll.id,code});if(error)throw error;mfaEnroll=null;accountSheet();toast(t('Two-step verification is on','两步验证已开启'))}
   if(a==='mfa_cancel'){if(mfaEnroll)await sb.auth.mfa.unenroll({factorId:mfaEnroll.id});mfaEnroll=null;accountSheet()}
@@ -108,7 +117,7 @@ const GLOGO='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d=
 // Card on the Me page
 function accountCard(){if(authReady()&&AUTHU){const id=AUTHU.email||showPhone(AUTHU.phone?('+'+String(AUTHU.phone).replace(/^\+/,'')):'');
   return `<button class="acct-card" data-a="acct"><span class="av">${esc((id||'?').slice(0,1).toUpperCase())}</span><span><b>${esc(id)}</b><i>${t('Account, two-step verification, sign out','账户、两步验证、退出')}</i></span>›</button>`}
- return `<button class="acct-card" data-a="signin"><span class="av">${ico('shield')}</span><span><b>${t('Sign in','登录')}${authReady()?'':' · '+t('preview','预览')}</b><i>${authReady()?authMethods():t('Accounts are built but not switched on yet.','账户功能已做好，尚未启用。')}</i></span>›</button>`}
+ return `<button class="acct-card" data-a="signin"><span class="av">${ico('shield')}</span><span><b>${t('Sign in','登录')}${authReady()?'':' · '+t('preview','预览')}</b><i>${authReady()?(otpLoad()?t('Finish signing in: tap to type your code.','完成登录：点这里输入验证码。'):authMethods()):t('Accounts are built but not switched on yet.','账户功能已做好，尚未启用。')}</i></span>›</button>`}
 // Say only the sign-in methods that are switched on (3 Dec 2026: it said "Google, email or mobile" with only email on).
 function authMethods(){const en=[],zh=[];if(AUTH.google){en.push('Google');zh.push('Google')}if(AUTH.email){en.push('email code');zh.push('邮箱验证码')}if(AUTH.phone){en.push('Australian mobile');zh.push('澳洲手机')}
  return t((en.length?en.join(', ').replace(/^./,c=>c.toUpperCase())+'. ':'')+'Two-step verification available.',(zh.length?zh.join('、')+'。':'')+'可开启两步验证。')}

@@ -183,8 +183,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='rv'){rview=v;mapSel='';render()}
  if(a==='signin')authSheet()
  if(a==='au_start')authSheet()
+ if(a==='au_code'){otpTo=otpLoad()||otpTo;authSheet('code')}
+ if(a==='au_have'){otpTo=null;authSheet('code')}
  if(a==='acct')accountSheet()
- if(/^(au_|mfa_)/.test(a)&&a!=='au_start')authAct(a)
+ if(/^(au_|mfa_)/.test(a)&&!['au_start','au_code','au_have'].includes(a))authAct(a)
  if(a==='share')shareSheet(v)
  if(a==='shig')shareInstagram(v)
  if(a==='shtext'){const x=S.homes.find(h=>h.id===v);copy(shareText(x)+'\n'+roomUrl(v),t('Copied. Paste it into WeChat or 小红书 (RedNote).','已复制，粘贴到微信或小红书（RedNote）即可。'))}
