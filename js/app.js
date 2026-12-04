@@ -50,6 +50,7 @@ function render(){
   <details class="moref" ${hfOpen?'open':''}><summary>${ico('sliders')} ${t('Filters','筛选')}${hfCount()?` <b>${hfCount()}</b>`:''}</summary>
   <div class="chips">${[['all',t('All','全部')],...Object.keys(HT).map(k=>[k,t(HT[k][1],HT[k][2])])].map(c=>`<button class="chip ${hf.type===c[0]?'on':''}" data-a="hf" data-k="type" data-v="${c[0]}">${c[1]}</button>`).join('')}</div>
   <div class="chips">${[[0,t('Any price','不限价')],[250,'≤ $250'],[350,'≤ $350'],[500,'≤ $500']].map(c=>`<button class="chip ${hf.max===c[0]?'on':''}" data-a="hf" data-k="max" data-v="${c[0]}">${c[1]}</button>`).join('')}<button class="chip ${hf.zh?'on':''}" data-a="hf" data-k="zh">${t('中文 OK','中文沟通')}</button><button class="chip ${hf.nobond?'on':''}" data-a="hf" data-k="nobond">${t('No bond','免押金')}</button><button class="chip ${hf.bills?'on':''}" data-a="hf" data-k="bills">${t('Bills included','包水电')}</button><button class="chip ${hf.clean?'on':''}" data-a="hf" data-k="clean">${t('No red flags','无警示')}</button></div>
+  ${rdFilterChips()}
   </details>
   <div class="chips cc"><span class="cl">${ico('cap')} ${t('Near','靠近')}</span>${SUBURB_DATA.campuses.filter(c=>['uq','qut-gp','gu-nathan','gu-sb'].includes(c.id)).map(c=>`<button class="chip ${hf.c===c.id?'on':''}" data-a="hc" data-v="${c.id}">${CAMPUS_SHORT[c.id]}</button>`).join('')}</div>
   <div class="bar2"><div class="vt" role="group" aria-label="${t('View','视图')}"><button class="${rview==='notes'?'on':''}" data-a="rv" data-v="notes">${ico('doc')} ${t('Notes','笔记')}</button><button class="${rview==='list'?'on':''}" data-a="rv" data-v="list">${ico('list')} ${t('List','列表')}</button><button class="${rview==='map'?'on':''}" data-a="rv" data-v="map">${ico('map')} ${t('Map','地图')}</button></div><button class="post" data-a="newhome">+ ${t('List a place','发布房源')}</button></div>
@@ -146,7 +147,7 @@ document.addEventListener('input',e=>{const id=e.target.id;
  if(id==='hq'){hf.q=e.target.value;if(rview==='map'){mapSel='';const m=document.querySelector('.rmap svg');if(m)m.outerHTML=mapSvg({rooms:true,still:true});const p=document.getElementById('mprev');if(p)p.innerHTML=mapPreview()}else{L.innerHTML=listHomes();document.getElementById('cnt').textContent=LC}}
  else if(id==='jq'){jf.q=e.target.value;L.innerHTML=listJobs();document.getElementById('cnt').textContent=LC}
  else if(tab==='tools')calc()});
-document.addEventListener('change',()=>{if(tab==='tools')calc()});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='rd_av')rdAv();if(tab==='tools')calc()});
 document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('moref'))hfOpen=e.target.open},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b){if(e.target.id==='sheet')closeSheet();return}
  const a=b.dataset.a,v=b.dataset.v,q=S.squads.find(x=>x.id===v);
@@ -164,6 +165,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='lang'){S.lang=S.lang==='zh'?'en':'zh';save();render()}
  if(a==='tab'){tab=v;closeSheet();render();scrollTo(0,0)}
  if(a==='filter'){filter=v;render()}
+ if(a==='hfby'){hfOpen=true;hf.by=hf.by===+v?-1:+v;render();return}
  if(a==='hf'){hfOpen=true;const k=b.dataset.k;if(k==='type')hf.type=v;else if(k==='max')hf.max=+v;else hf[k]=!hf[k];render()}
  if(a==='jf'){const k=b.dataset.k;jf[k]=!jf[k];render()}
  if(a==='pin'){const hs=S.homes.filter(h=>h.area===v);if(hs.length){hf={...HF0,z:zone(v)};rview='map';mapSel=hs[0].id;tab='homes'}else{jf.q=v;tab=S.jobs.some(j=>j.area===v)?'jobs':'homes';if(tab==='homes'){hf={...HF0,z:zone(v)};rview='map'}}render();scrollTo(0,0)}
@@ -238,10 +240,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   const pb=publishBlock(rent,hb,adv,agr,val('h_type'));
   if(pb==='bond')return toast(t('Bond cannot be more than 4 weeks of rent','押金不能超过 4 周房租'));
   if(pb==='advance')return toast(val('h_type')==='unit'?t('That is more rent in advance than Queensland allows (2 weeks periodic, 4 weeks fixed term on Loka)','预付房租超过昆州上限（无固定期 2 周，固定期在 Loka 最多 4 周）'):t('Rooms can ask for at most 2 weeks of rent in advance, even on a fixed term (Queensland rule)','单间最多只能预付 2 周房租，固定期租约也一样（昆州规定）'));
-  if(!ck('h_c1')||!ck('h_c2')||!ck('h_c4')||(role==='head'&&!ck('h_c3')))return toast(t('Please tick the declarations','请勾选声明'));S.me=by;
-  const n={id:'h'+Date.now(),type:val('h_type'),title,area:val('h_area')||'Brisbane',near:val('h_near'),rent,bond:Math.max(0,+val('h_bond')||0),bills:val('h_bills')==='1',furn:val('h_furn')==='1',verified:false,zh:S.lang==='zh',reward:0,ago:0,by,contact:val('h_contact'),note:val('h_note'),agr,adv,role,consent:role==='head'};
+  if(!ck('h_c1')||!ck('h_c2')||!ck('h_c4')||(role==='head'&&!ck('h_c3')))return toast(t('Please tick the declarations','请勾选声明'));
+  const rd=DB.detailOk?rdRead():{d:{},err:''};if(rd.err)return toast(rd.err);S.me=by;
+  const n={id:'h'+Date.now(),type:val('h_type'),title,area:val('h_area')||'Brisbane',near:val('h_near'),rent,bond:Math.max(0,+val('h_bond')||0),bills:val('h_bills')==='1',furn:val('h_furn')==='1',verified:false,zh:S.lang==='zh',reward:0,ago:0,by,contact:val('h_contact'),note:val('h_note'),agr,adv,role,consent:role==='head',...rd.d};
   if(dbLive()){const row={type:n.type,agr:agr==='fixed'?'fixed':'room',role:ROLE[role]?role:'owner',owner_consent:role==='head'&&ck('h_c3'),title:title.slice(0,140),area:n.area,near:(n.near||'').slice(0,140),rent,bond:hb,adv_weeks:adv,bills:n.bills,furnished:n.furn,chinese_ok:S.lang==='zh',note:(n.note||'').slice(0,1200),
-    decl_fixed_price:ck('h_c1'),decl_bond_rta:ck('h_c2'),decl_sublet_ok:role==='head'?ck('h_c3'):true,decl_true:ck('h_c4'),by_name:by.slice(0,40)};
+    decl_fixed_price:ck('h_c1'),decl_bond_rta:ck('h_c2'),decl_sublet_ok:role==='head'?ck('h_c3'):true,decl_true:ck('h_c4'),by_name:by.slice(0,40),...(DB.detailOk?rdRow(rd.d):{})};
    b.disabled=true;dbCreateHome(row,n.contact.slice(0,140)).then(id=>{if(id){scoutDone();closeSheet();tab='homes';render();homeDetail(id);toast(t('Sent for review. It goes live once an admin checks it.','已提交审核，管理员核对后公开。'))}}).catch(e=>toast(dbErr(e))).finally(()=>{b.disabled=false});return}
   S.homes.push(n);save();tab='homes';render();homeDetail(n.id)}
  if(a==='createjob'){const by=S.me||val('j_by'),title=val('j_title'),pay=+val('j_pay');if(!by||!title||!pay||!val('j_contact'))return toast(t('Name, role, pay and contact are required','名字、职位、时薪、联系方式必填'));

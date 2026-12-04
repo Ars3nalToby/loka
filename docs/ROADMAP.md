@@ -104,7 +104,12 @@ Source of truth: `js/suburbs.js`. Replace the hard-coded `ZONE`, `ZN` and `MAP`.
 Done when: every suburb in the JSON can be picked, filtered and found by postcode; the
 "Sample" tag shows on every seeded listing.
 
-### [ ] S2. Room details renters ask about (Sonnet)
+### [x] S2. Room details renters ask about (Sonnet)
+
+> Done 4 Dec 2026 (Opus): `js/roomfacts.js` + migration `012_room_details.sql`. Every fact optional ("Not said"),
+> cards show at most three, room sheet shows a two-column table, filters: move in now / 2 weeks / 1 month,
+> own bathroom, couples OK, lister not living there. **012 must be applied on the live database by the owner**;
+> until then the site hides the detail fields and works as before.
 
 Add to the listing form, card and detail sheet:
 
@@ -160,7 +165,9 @@ The owner wants 美术感: editorial, warm, calm. Not a dashboard. Not dark.
 
 ## Phase 2: real shared data
 
-### [ ] O2. Supabase database and data layer (Opus)
+### [x] O2. Supabase database and data layer (Opus)
+
+> Done 19 Nov 2026 (see HANDOFF log): live project `loka`, migrations 001-011, js/db.js.
 
 - Create a Supabase project on the free tier (Sydney region). The owner must create or
   approve it; ask him before creating anything. Check the current free-tier limits in the
@@ -192,7 +199,10 @@ blocked on the real database, security advisor clean. Still to do:
 2026-11-19: data layer done in `js/db.js` (store.js stays the offline cache), sign-in switched on
 (email code), admin desk on live data. See HANDOFF log.
 
-### [ ] O3. Sign-in and admin gate (Opus)
+### [x] O3. Sign-in and admin gate (Opus)
+
+> Done Nov-Dec 2026: 6-digit email code via Resend, admin by `profiles.is_admin` + RLS, privacy + terms pages,
+> Cloudflare Turnstile on sign-in (3 Dec).
 
 > Client side built 18 Nov 2026 (`js/auth.js`, `docs/AUTH.md`): Google, email code, AU mobile,
 > authenticator-app two-step verification, 18+ gate, privacy notice. **Still to do:** connect
@@ -207,6 +217,8 @@ blocked on the real database, security advisor clean. Still to do:
   Flag to the owner that the Privacy Act question in `HANDOFF.md` is still open.
 
 ### [ ] O4. Moderation and photos (Opus)
+
+> Moderation done (admin desk, reports, 3 open reports hide, 3 posts a day). **Still to do: photos.**
 
 - Admin queue: pending rooms with rule flags, approve / reject with a reason, remove,
   mark verified (the four checks, date stored), and a reports inbox.

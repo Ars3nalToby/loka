@@ -1,7 +1,7 @@
 // Loka · rooms.js: Rooms: list, detail, match, compare, verify, listing form.
 // Classic script: shares global scope with the other js/ files. Load order is set in index.html.
 // The rooms that pass the current filters, cheapest first (nearest first when a campus is chosen).
-function filtHomes(){const l=S.homes.filter(h=>(!hf.z||zone(h.area)===hf.z)&&(hf.type==='all'||h.type===hf.type)&&(!hf.max||h.rent<=hf.max)&&(!hf.bills||h.bills)&&(!hf.clean||!homeFlags(h).length)&&(!hf.zh||h.zh)&&(!hf.nobond||!h.bond)&&(!hf.q||(h.area+' '+h.title+' '+h.near).toLowerCase().includes(hf.q.toLowerCase())));
+function filtHomes(){const l=S.homes.filter(h=>(!hf.z||zone(h.area)===hf.z)&&(hf.type==='all'||h.type===hf.type)&&(!hf.max||h.rent<=hf.max)&&(!hf.bills||h.bills)&&(!hf.clean||!homeFlags(h).length)&&(!hf.zh||h.zh)&&(!hf.nobond||!h.bond)&&rdPass(h)&&(!hf.q||(h.area+' '+h.title+' '+h.near).toLowerCase().includes(hf.q.toLowerCase())));
  return hf.c?l.sort((a,b)=>(homeKm(a,hf.c)??99)-(homeKm(b,hf.c)??99)):l.sort((a,b)=>a.rent-b.rent)}
 function listHomes(){let l=filtHomes();
  LC=l.length+' '+t(l.length===1?'room':'rooms','个房源');
@@ -10,7 +10,7 @@ function listHomes(){let l=filtHomes();
   ${checkBadge(h)}<button class="heart ${isSaved('homes',h.id)?'on':''}" data-a="fav" data-k="homes" data-v="${h.id}">♥</button>
   <div class="pp"><span class="price">$${h.rent}<small>/${t('wk','周')}</small></span></div></div>
   <div class="body"><button data-a="home" data-v="${h.id}" style="text-align:left;width:100%"><div class="tt">${liveTag(h)}${esc(ttl(h.title))}</div><div class="meta">${ico('pin')} ${esc(h.area)}${hf.c&&homeKm(h,hf.c)!=null?` · <b class="km">≈ ${homeKm(h,hf.c).toFixed(1)} km ${t('to','到')} ${CAMPUS_SHORT[hf.c]}</b>`:''}${h.near?' · '+t('near ','近 ')+esc(h.near):''} · ${ago(h)}</div></button>
-  ${h.zh?`<span class="tag b">${t('中文 OK','中文沟通')}</span>`:''}${!h.bond?`<span class="tag g">${t('No bond','免押金')}</span>`:''}<span class="tag">${h.bills?t('Bills included','包水电网'):t('+ bills','水电另计')}</span>
+  ${rdFacts(h).slice(0,3).map(f=>`<span class="tag${f[1]?' '+f[1]:''}">${f[0]}</span>`).join('')}
   ${fl.map(x=>`<span class="flag">⚠ ${x}</span>`).join('')}</div></div>`}).join('')||(S.homes.length?`<div class="note">${t('No rooms match. Loosen a filter.','没有符合的房源，放宽筛选试试。')}</div>`:emptyBoard('homes'))}
 // Room notes: a two-column feed that reads like people's notes, not a property portal. Card heights vary
 // (stable per listing) so the grid feels hand-made. Every note still shows the price, the area, the
@@ -22,12 +22,12 @@ function notesHomes(l){if(!l.length)return S.homes.length?`<div class="note">${t
   <span class="rn-b"><span class="rn-t">${liveTag(h)}${esc(ttl(h.title))}</span>
   <span class="rn-m">${ico('pin')} ${esc(h.area)}${hf.c&&homeKm(h,hf.c)!=null?` · ≈ ${homeKm(h,hf.c).toFixed(1)} km`:''}</span>
   <span class="rn-f"><span class="rn-who"><i>${ini}</i>${esc(who.slice(0,14))}</span><span class="rn-ck ${st.all?'all':''}" aria-label="${t('Loka Check','Loka 核实')} ${st.done}/4">${st.all?ico('shield'):''}${st.done}/4</span></span>
-  ${h.zh||!h.bond||h.bills?`<span class="rn-tags">${h.zh?`<i>${t('中文 OK','中文沟通')}</i>`:''}${h.bills?`<i>${t('Bills in','包水电')}</i>`:''}${!h.bond?`<i>${t('No bond','免押金')}</i>`:''}</span>`:''}</span></button>`}).join('')}</div>`}
+  ${(()=>{const f=rdFacts(h).filter(x=>x[0]!==t('+ bills','水电另计')).slice(0,3);return f.length?`<span class="rn-tags">${f.map(x=>`<i>${x[0]}</i>`).join('')}</span>`:''})()}</span></button>`}).join('')}</div>`}
 function homeDetail(id){const x=S.homes.find(q=>q.id===id);if(!x)return;const fl=homeFlags(x),room=x.type!=='unit';
  openSheet(`<div class="pic" style="border-radius:18px;overflow:hidden">${art(x)}</div><div class="price" style="margin-top:10px">$${x.rent}<small>/${t('wk','周')} · ${t(ht(x.type)[1],ht(x.type)[2])}</small></div>
  ${x.mine&&x.status==='pending'?`<div class="note warn">${t('Only you can see this. It goes live after a Loka admin checks it, usually within a day.','只有你看得到。Loka 管理员审核后才会公开，通常一天内。')}</div>`:''}${x.mine?wantedForRoomHtml(x):''}<div class="tt" style="font-size:19px">${liveTag(x)}${esc(ttl(x.title))}</div><div class="meta">${esc(x.area)}${x.near?' · '+t('near ','近 ')+esc(x.near):''}</div>
  <span class="tag">${x.bills?t('Bills included','包水电网'):t('+ bills','水电另计')}</span>${x.furn?`<span class="tag">${t('Furnished','带家具')}</span>`:''}
- ${fl.map(f=>`<span class="flag">⚠ ${f}</span>`).join('')}<div class="note">${esc(x.note)}</div>
+ ${fl.map(f=>`<span class="flag">⚠ ${f}</span>`).join('')}${x.note?`<div class="note">${esc(x.note)}</div>`:''}${rdTable(x)}
  <div class="res">${t('Asked bond','要求押金')}: <b>$${x.bond}</b> (${(x.bond/x.rent).toFixed(1)} ${t('weeks','周')})<br>${t('Legal maximum up front','合法最高入住款')}: $${x.rent*RULES.bondWeeks} ${t('bond','押金')} + $${x.rent*(room?RULES.advRoom:RULES.advFixedWeeks)} ${t('rent in advance','预付房租')}</div>
  ${priceMeter(x)}${ladderHtml(x)}
  ${(()=>{const js=S.jobs.filter(j=>zone(j.area)===zone(x.area)&&!jobFlags(j).length).sort((a,b)=>wk(b)-wk(a)).slice(0,3);return js.length?`<div class="sec">${t('Jobs that could pay for it','能撑起这份房租的工作')}</div>`+js.map(j=>`<button class="mini" data-a="job" data-v="${j.id}"><span><b>${esc(ttl(j.title))}</b><i>${esc(j.area)} · ≈ $${wk(j)}/${t('wk before tax','周（税前）')}</i></span><em class="${x.rent/wk(j)<=.4?'gd':'bd'}">${Math.round(x.rent/wk(j)*100)}%<small>${t('of pay','占收入')}</small></em></button>`).join('')+`<div class="note">${t('Share of that job’s weekly pay this rent would take. Under about a third is comfortable.','这份房租占该工作周薪的比例，三分之一以内比较宽松。')}</div>`:''})()}
@@ -51,7 +51,10 @@ function compareHtml(sh){if(sh.length<2)return'';const row=(l,f)=>`<tr><th>${l}<
  return `<div class="sec">${t('Compare saved rooms','对比收藏的房')}</div><div class="cmp"><table><tr><th></th>${sh.map(x=>`<td><b>${esc(x.area)}</b></td>`).join('')}</tr>
  ${row(t('Rent / wk','周租'),x=>'$'+x.rent)}${row(t('Bond','押金'),x=>x.bond?'$'+x.bond+' · '+(x.bond/x.rent).toFixed(1)+t(' wks',' 周'):t('None','无'))}${row(t('Bills','水电网'),x=>x.bills?t('Included','包含'):t('Extra','另计'))}${row(t('Scout visited','实地核实'),x=>x.verified?'✓':'–')}${row(t('Up front','入住款'),x=>'$'+(x.bond+x.rent*2))}${row(t('Red flags','警示'),x=>homeFlags(x).length?'⚠ '+homeFlags(x).length:'–')}</table></div>
  <div class="note">${t('Up front = asked bond + 2 weeks rent.','入住款 = 要求的押金 + 2 周房租。')}</div>`}
-function enqText(x){return `Hi, I saw your listing on Loka: ${x.title} ($${x.rent}/wk, ${x.area}). Is it still available? Could I inspect it this week?\nCould you also confirm: the bond amount and that it will be lodged with the RTA, whether bills are included, and the minimum stay. Thank you!\n\n你好，我在 Loka 看到你的房源（$${x.rent}/周，${x.area}）。请问还在吗？这周可以看房吗？\n另外想确认：押金金额以及是否会存入 RTA、是否包水电网、最短租期。谢谢！`}
+function enqText(x){const askEn=[x.bond?'the bond amount and that it will be lodged with the RTA':'that there is no bond',x.bills==null||!x.bills?'whether bills are included and roughly how much':'',x.stay==null?'the minimum stay':''].filter(Boolean),
+ askZh=[x.bond?'押金金额以及是否会存入 RTA':'确实不收押金',x.bills==null||!x.bills?'是否包水电网、大概多少':'',x.stay==null?'最短租期':''].filter(Boolean),
+ when=x.inspect?` You mentioned inspections: ${x.inspect}.`:'',whenZh=x.inspect?`你写的看房时间：${x.inspect}。`:'';
+ return `Hi, I saw your listing on Loka: ${x.title} ($${x.rent}/wk, ${x.area}). Is it still available? Could I inspect it this week?${when}\nCould you also confirm: ${askEn.join(', ')}. Thank you!\n\n你好，我在 Loka 看到你的房源（$${x.rent}/周，${x.area}）。请问还在吗？这周可以看房吗？${whenZh}\n另外想确认：${askZh.join('、')}。谢谢！`}
 function verifiedSheet(){const li=(c,en,zh)=>`<div class="li ${c}">${t(en,zh)}</div>`;
  openSheet(`<div class="tt" style="font-size:24px;font-weight:900">${ico('shield')} ${t('How Loka checks a room','Loka 如何核实房源')}</div>
  <div class="sub" style="margin-top:6px">${t('Four checks. Each one is shown on the listing with the date it was done. “Verified” means all four passed.','共四项，每项完成后都会在房源上显示日期。四项全部通过才算“已核实”。')}</div>
@@ -72,6 +75,7 @@ function homeForm(){openSheet(`<div class="tt" style="font-size:21px">${t('List 
  <div class="g2"><div><label>${t('Rent per week $','周租 $')}</label><input id="h_rent" type="number" inputmode="decimal"></div><div><label>${t('Bond $','押金 $')}</label><input id="h_bond" type="number" inputmode="decimal"></div></div>
  <div class="g2"><div><label>${t('Bills','水电网')}</label><select id="h_bills"><option value="1">${t('Included','包含')}</option><option value="0">${t('Extra','另计')}</option></select></div><div><label>${t('Furnished','家具')}</label><select id="h_furn"><option value="1">${t('Yes','有')}</option><option value="0">${t('No','无')}</option></select></div></div>
  <div class="g2"><div><label>${t('Agreement','租约类型')}</label><select id="h_agr"><option value="room">${t('Room / periodic','合租 / 无固定期')}</option><option value="fixed">${t('Fixed-term lease','固定期租约')}</option></select></div><div><label>${t('Rent in advance (weeks)','预付房租（周）')}</label><input id="h_adv" type="number" inputmode="decimal" value="2"></div></div>
+ ${DB.detailOk?rdForm():''}
  <label>${t('You are','你的身份')}</label><select id="h_role">${Object.keys(ROLE).map(k=>`<option value="${k}">${t(ROLE[k][0],ROLE[k][1])}</option>`).join('')}</select>
  <label>${t('Contact (WeChat / phone / email)','联系方式（微信/电话/邮箱）')}</label><input id="h_contact">
  <label class="tick"><input type="checkbox" id="h_c1"><span>${t('The rent above is the fixed price. I will not ask for or accept more.','以上租金为固定价格，我不会要求或接受更高的出价。')}</span></label>

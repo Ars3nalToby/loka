@@ -33,7 +33,7 @@ await db.exec(`
   grant execute on function auth.uid() to anon, authenticated;
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-for (const f of ['001_init.sql', '002_lock_functions.sql', '003_lister_name.sql', '004_admin_emails.sql', '005_contact_reveal_limit.sql', '006_owner_alerts_report_guard.sql', '007_wanted.sql', '008_post_limit_qa_close.sql', '009_audit_fixes.sql', '010_contact_insert_review.sql', '011_revoke_extra_grants.sql'])
+for (const f of ['001_init.sql', '002_lock_functions.sql', '003_lister_name.sql', '004_admin_emails.sql', '005_contact_reveal_limit.sql', '006_owner_alerts_report_guard.sql', '007_wanted.sql', '008_post_limit_qa_close.sql', '009_audit_fixes.sql', '010_contact_insert_review.sql', '011_revoke_extra_grants.sql', '012_room_details.sql'])
   await db.exec(readFileSync(new URL('../../supabase/migrations/' + f, import.meta.url), 'utf8'));
 await db.exec(`insert into auth.users(id) values ('${A}'),('${B}'),('${ADM}'); update public.profiles set is_admin = true where id = '${ADM}';`);
 ok((await db.query('select count(*)::int c from public.suburbs')).rows[0].c === 53, '53 suburbs loaded from js/suburbs.js');
@@ -309,6 +309,34 @@ await db.exec(`create table public.zz_later(id int)`);
 r = await db.query(`select count(*)::int c from information_schema.role_table_grants where table_name='zz_later' and grantee in ('anon','authenticated') and privilege_type='TRUNCATE'`);
 ok(r.rows[0].c === 0, '[011] tables added later do not get TRUNCATE either');
 await db.exec(`drop table public.zz_later`);
+
+// [012] Room details (roadmap S2): optional facts, each limited to sane values; no contacts in the new text.
+// A fresh lister, so the 3-posts-a-day limit from earlier tests does not get in the way.
+const R12 = '12121212-1212-1212-1212-121212121212';
+await db.query(`insert into auth.users(id) values ($1)`, [R12]);
+r = await as(R12, ...ins(home({ avail_from: '2026-12-20', min_stay: 6, room_kind: 'master', bath: 'shared', bath_share: 2, people: 4,
+  lister_lives: false, couples_ok: true, parking: true, aircon: true, cooking: true, langs: ['mandarin', 'english'],
+  walk_min: 5, walk_stop: 'Sunnybank busway', inspection: 'Sat 10.30-11.00 or video call' })));
+ok(!r.err && r.rows[0].status === 'pending', '[012] a room with every detail filled in is accepted (and still pending)');
+const hRoomDet = r.rows?.[0]?.id;
+r = await as(R12, ...ins(home()));
+ok(!r.err, '[012] a room with no details at all is still accepted (old rooms stay valid)');
+for (const [o, c, m] of [
+  [{ min_stay: 2 }, 'room_min_stay_values', 'a minimum stay outside none/3/6/12 months'],
+  [{ room_kind: 'castle' }, 'room_kind_values', 'an unknown room type'],
+  [{ bath: 'own', bath_share: 3 }, 'room_bath_values', 'an own bathroom "shared with 3"'],
+  [{ bath: 'shared', bath_share: 40 }, 'room_bath_values', 'a bathroom shared with 40'],
+  [{ people: 0 }, 'room_people_range', '0 people in the home'],
+  [{ langs: ['mandarin', 'klingon'] }, 'room_langs_values', 'a language outside the list'],
+  [{ walk_min: 300 }, 'room_walk_range', 'a 300-minute walk'],
+  [{ avail_from: '1999-01-01' }, 'room_avail_from_sane', 'an available-from date in 1999'],
+  [{ inspection: 'x'.repeat(141) }, 'room_inspection_len', 'an inspection note over 140 characters'],
+  [{ inspection: 'Text me 0412 345 678' }, 'room_text_no_contact', 'a phone number in the inspection note'],
+  [{ inspection: 'email me a@b.co' }, 'room_text_no_contact', 'an email in the inspection note'],
+  [{ walk_stop: '加微信 abc123' }, 'room_text_no_contact', 'a WeChat ID in the bus-stop field'],
+]) { r = await as(R12, ...ins(home(o))); ok(new RegExp(c).test(r.err || ''), `[012] ${m} is rejected`); }
+r = await as(B, `update public.homes set people = 9 where id = $1`, [hRoomDet]);
+ok(!r.err && r.n === 0, '[012] another user cannot change a room\'s details');
 
 console.log(fails ? `\n${fails} FAILED` : '\nAll database checks passed.');
 process.exit(fails ? 1 : 0);

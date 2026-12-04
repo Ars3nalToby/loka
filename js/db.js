@@ -11,7 +11,7 @@
 //  • Queensland rules are enforced by the database itself (supabase/migrations). This file only turns
 //    its refusals into plain words.
 
-let DB={on:false,admin:false,loading:false,err:'',wantOk:true}; // wantOk: false while migration 007 (wanted) is not on the live database
+let DB={on:false,admin:false,loading:false,err:'',wantOk:true,detailOk:true}; // detailOk: false while migration 012 (room details) is not on the live database // wantOk: false while migration 007 (wanted) is not on the live database
 const dbLive=()=>!!(typeof sb!=='undefined'&&sb);
 const isoD=s=>{const d=new Date(s);return d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear()};
 const hoursAgo=s=>Math.max(0,Math.round((Date.now()-new Date(s))/36e5));
@@ -22,7 +22,7 @@ const JOB_COLS='id,owner,status,title,area,pay,casual,hours,languages,note,hidde
 function fromHome(r){return{id:r.id,db:true,status:r.status,hidden:r.hidden_by_reports,reason:r.reviewed_reason,mine:!!(AUTHU&&r.owner===AUTHU.id),
  type:r.type,agr:r.agr,role:r.role,consent:r.owner_consent,title:r.title,area:r.area,near:r.near,rent:+r.rent,bond:+r.bond,adv:+r.adv_weeks,
  bills:r.bills,furn:r.furnished,zh:r.chinese_ok,note:r.note,verified:r.verified,vdate:r.verified_at?isoD(r.verified_at):'',checks:r.verified_checks||{},
- insp:{ok:0,bad:0},reward:0,ago:hoursAgo(r.created_at),by:r.by_name||t('Lister','发布人'),contact:null}}
+ insp:{ok:0,bad:0},reward:0,ago:hoursAgo(r.created_at),by:r.by_name||t('Lister','发布人'),contact:null,...rdFrom(r)}}
 function fromJob(r){return{id:r.id,db:true,status:r.status,hidden:r.hidden_by_reports,reason:r.reviewed_reason,mine:!!(AUTHU&&r.owner===AUTHU.id),
  title:r.title,area:r.area,pay:+r.pay,casual:r.casual,hrs:r.hours||'–',lang:r.languages||'English',zh:/中文|mandarin|chinese|普通话|粤语|cantonese/i.test(r.languages||''),
  cash:false,student:true,reward:0,ago:hoursAgo(r.created_at),by:r.by_name||t('Employer','发布人'),note:r.note,contact:null}}
@@ -32,8 +32,14 @@ function fromWanted(r){return{id:r.id,db:true,status:r.status,hidden:r.hidden_by
  by:r.by_name||t('Renter','租客'),ago:hoursAgo(r.created_at),exp:r.expires_at,contact:null}}
 
 // Load rooms and jobs. Keeps whatever is on screen if the network fails.
+// Rooms with their details (012). If the live database does not have the 012 columns yet, fall back to the
+// older columns and hide the detail fields, so rooms never disappear during a deploy.
+async function dbHomes(){const q=c=>sb.from('homes').select(c).neq('status','removed').order('created_at',{ascending:false}).limit(300);
+ let h=await q(DB.detailOk?HOME_COLS+','+RD_COLS:HOME_COLS);
+ if(h.error&&DB.detailOk&&/column|42703/i.test(String(h.error.message||h.error.code||''))){DB.detailOk=false;console.warn('Loka room details unavailable (migration 012)',h.error);h=await q(HOME_COLS)}
+ return h}
 async function dbLoad(){if(!dbLive()||DB.loading)return;DB.loading=true;
- try{const [h,j]=await Promise.all([sb.from('homes').select(HOME_COLS).neq('status','removed').order('created_at',{ascending:false}).limit(300),
+ try{const [h,j]=await Promise.all([dbHomes(),
    sb.from('jobs').select(JOB_COLS).neq('status','removed').order('created_at',{ascending:false}).limit(300)]);
   // Wanted posts (migration 007). A failure here never blocks rooms and jobs.
   const w=await sb.from('wanted').select(WANT_COLS).neq('status','removed').order('created_at',{ascending:false}).limit(300);
@@ -53,6 +59,8 @@ async function dbLoad(){if(!dbLive()||DB.loading)return;DB.loading=true;
 
 // Plain words for what the database refuses.
 function dbErr(e){const m=String(e&&(e.message||e.details)||e||'');
+ if(/room_text_no_contact/.test(m))return t('Please put phone numbers, emails and WeChat IDs in the contact box only.','电话、邮箱和微信号请只填在联系方式栏。');
+ if(/room_(avail|min_stay|kind|bath|people|langs|walk|inspection)/.test(m))return t('One of the room details is out of range. Please check it.','有一项房间细节超出范围，请检查。');
  if(/qld_bond_max_4_weeks/.test(m))return t('Bond cannot be more than 4 weeks of rent (Queensland law).','押金不能超过 4 周房租（昆州法律）。');
  if(/qld_rent_in_advance/.test(m))return t('That is more rent in advance than Queensland allows.','预付房租超过昆州上限。');
  if(/sublet_needs_owner_consent/.test(m))return t('Sub-letting needs the owner’s written consent.','转租需要业主书面同意。');
@@ -67,7 +75,11 @@ function dbErr(e){const m=String(e&&(e.message||e.details)||e||'');
 function needSignIn(){if(AUTHU)return false;authSheet();toast(t('Sign in first. Browsing never needs an account.','请先登录。浏览不需要账户。'));return true}
 
 async function dbCreateHome(row,contact){if(needSignIn())return null;
- const {data,error}=await sb.from('homes').insert({...row,owner:AUTHU.id}).select('id').single();if(error)throw error;
+ let {data,error}=await sb.from('homes').insert({...row,owner:AUTHU.id}).select('id').single();
+ // Live database without migration 012: drop the room-detail columns and try once more, never lose the post.
+ if(error&&/42703|column/i.test(String(error.code||error.message||''))&&RD_COLS.split(',').some(c=>c in row)){DB.detailOk=false;
+  const r2={...row};RD_COLS.split(',').forEach(c=>delete r2[c]);({data,error}=await sb.from('homes').insert({...r2,owner:AUTHU.id}).select('id').single())}
+ if(error)throw error;
  const c=await sb.from('home_contacts').insert({home_id:data.id,contact});if(c.error)throw c.error;await dbLoad();return data.id}
 async function dbCreateJob(row,contact){if(needSignIn())return null;
  const {data,error}=await sb.from('jobs').insert({...row,owner:AUTHU.id}).select('id').single();if(error)throw error;
