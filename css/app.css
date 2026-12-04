@@ -972,4 +972,4 @@ button,[data-a]{-webkit-tap-highlight-color:transparent;touch-action:manipulatio
 @media (prefers-reduced-motion:reduce){.admc.wait,.admc.wait em{animation:none}}
 
 /* Live site: boards that are not shared yet (config.js SOON) hide their post buttons. */
-html.soon [data-a=asknew],html.soon [data-a=newtask],html.soon [data-a=new],html.soon [data-a=join],html.soon [data-a=offer],html.soon [data-a=courtsq],html.soon [data-a=askreply]{display:none!important}
+html.soon-ask [data-a=asknew],html.soon-ask [data-a=askreply],html.soon-help [data-a=newtask],html.soon-help [data-a=offer],html.soon-play [data-a=new],html.soon-play [data-a=join],html.soon-play [data-a=courtsq]{display:none!important}

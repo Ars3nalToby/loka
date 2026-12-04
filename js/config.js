@@ -22,4 +22,7 @@ const NO_SAMPLES=!!AUTH.url&&(!/^(localhost|127\.)/.test(location.hostname)||/[?
 // Ask, Squads and Favours still save only on the poster's own phone (no shared table yet), so on the live
 // site nobody else would ever see a post. Until each board is shared, posting there is switched off.
 const SOON=NO_SAMPLES?new Set(['asknew','askcreate','askreply','new','create','join','newtask','offer','courtsq']):new Set();
-if(NO_SAMPLES)document.documentElement.classList.add('soon');
+if(NO_SAMPLES)document.documentElement.classList.add('soon-ask','soon-play','soon-help');
+// A board opens by removing its actions from SOON and its class from <html> (db.js does this for Ask once 013 is live).
+const SOON_ASK=['asknew','askcreate','askreply'];
+function openBoard(cls,acts){acts.forEach(a=>SOON.delete(a));document.documentElement.classList.remove(cls)}

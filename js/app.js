@@ -199,8 +199,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='msub'){const z=zone(v);if(z!=='other')hf.z=z;const h=filtHomes().find(x=>x.area===v);mapSel=h?h.id:'';render()}
  if(a==='asknew')askForm();
  if(a==='askopen')askDetail(v);
- if(a==='askcreate'){const by=S.me||val('q_by'),qq=val('q_text');if(!by||!qq)return toast(t('Name and question are required','名字和问题必填'));S.me=by;S.qa.unshift({id:'q'+Date.now(),q:qq,area:val('q_area'),by,ago:0,a:[]});save();closeSheet();render()}
- if(a==='askreply'){const by=S.me||val('r_by'),tx=val('r_text'),k=S.qa.find(x=>x.id===v);if(!by||!tx||!k)return toast(t('Name and answer are required','名字和回答必填'));S.me=by;k.a.push({by,text:tx});save();render();askDetail(v)}
+ if(a==='askcreate')askCreate(b);
+ if(a==='askreply')askReply(b,v);
+ if(a==='askrep'&&dbLive())dbReport(b.dataset.k,{id:v});
+ if(a==='askdel'&&dbLive()&&confirm(t('Delete this for everyone?','要为所有人删除这条吗？')))dbAskDel(b.dataset.k,v);
+ if(a==='askshow'&&DB.admin)dbAdmin('questions',v,{hidden_by_reports:false},t('Shown again','已恢复显示')).then(()=>askDetail(v));
  if(a==='mq'){const k=b.dataset.k;mq[k]=k==='b'?+v:k==='zh'?v==='true':v;matchSheet()}
  if(a==='report'){const rx=(S[b.dataset.k]||[]).find(q=>q.id===v);if(rx&&rx.db){dbReport(b.dataset.k,rx);return}if(!S.reports.some(r=>r.id===v))S.reports.push({k:b.dataset.k,id:v,why:t('Reported by a user','用户举报')});save();toast(t('Reported. Thank you.','已举报，谢谢。'))}
  if(a==='adkeep'){S.reports=S.reports.filter(r=>r.id!==v);save();render()}

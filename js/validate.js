@@ -42,3 +42,8 @@ function cleanData(D){if(!D||typeof D!=='object')return seed();
  D.inspd=idMap(D.inspd,v=>v==='ok'||v==='bad'?v:undefined);
  return D}
 S=cleanData(S);
+
+// Ask board text (migration 013 ask_text_no_contact): no emails, phone numbers, WeChat IDs or links.
+// The database refuses these anyway; checking here first gives a clear message before anything is sent.
+const ASK_BAD=[/@/,/(\d[\s.-]*){8,}/,/(微信|wechat|\bwx\s*[:：]|\bvx\s*[:：])/i,/(https?:\/\/|www\.|[a-z0-9-]+\.(com|net|org|au|cn|io|me|co|xyz|top|app|link|ly|info|biz)\b)/i];
+function askTextOk(s){s=String(s||'');return !ASK_BAD.some(r=>r.test(s))}

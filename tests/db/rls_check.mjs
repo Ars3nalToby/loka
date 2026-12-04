@@ -33,7 +33,7 @@ await db.exec(`
   grant execute on function auth.uid() to anon, authenticated;
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-for (const f of ['001_init.sql', '002_lock_functions.sql', '003_lister_name.sql', '004_admin_emails.sql', '005_contact_reveal_limit.sql', '006_owner_alerts_report_guard.sql', '007_wanted.sql', '008_post_limit_qa_close.sql', '009_audit_fixes.sql', '010_contact_insert_review.sql', '011_revoke_extra_grants.sql', '012_room_details.sql'])
+for (const f of ['001_init.sql', '002_lock_functions.sql', '003_lister_name.sql', '004_admin_emails.sql', '005_contact_reveal_limit.sql', '006_owner_alerts_report_guard.sql', '007_wanted.sql', '008_post_limit_qa_close.sql', '009_audit_fixes.sql', '010_contact_insert_review.sql', '011_revoke_extra_grants.sql', '012_room_details.sql', '013_ask_shared.sql'])
   await db.exec(readFileSync(new URL('../../supabase/migrations/' + f, import.meta.url), 'utf8'));
 await db.exec(`insert into auth.users(id) values ('${A}'),('${B}'),('${ADM}'); update public.profiles set is_admin = true where id = '${ADM}';`);
 ok((await db.query('select count(*)::int c from public.suburbs')).rows[0].c === 53, '53 suburbs loaded from js/suburbs.js');
@@ -233,12 +233,12 @@ r = await as(A, `delete from public.wanted where owner = $1`, [A]);
 r = await as(A, ...insW(want()));
 ok(/limit: 3 new wanted per day/.test(r.err || ''), '[008] deleting your wanted ads does not reset the 3-a-day limit');
 r = await as(B, `insert into public.questions(owner, area, body) values ($1, 'Sunnybank', 'spam spam') returning id`, [B]);
-ok(!!r.err, '[008] a signed-in user cannot post straight into the unmoderated questions table');
+ok(!r.err, '[008→013] a signed-in user may now ask as themselves (Ask opened by 013, guarded below)');
 r = await as(ADM, `insert into public.questions(owner, area, body) values ($1, 'Sunnybank', 'admin seed') returning id`, [ADM]);
 ok(!r.err, '[008] an admin can still add a question');
 const q1 = r.rows?.[0]?.id;
 r = await as(B, `insert into public.answers(owner, question, body) values ($1, $2, 'spam') returning id`, [B, q1]);
-ok(!!r.err, '[008] a signed-in user cannot post straight into the unmoderated answers table');
+ok(!r.err, '[008→013] a signed-in user may now answer as themselves (guarded below)');
 r = await as(B, `select * from private.post_log`);
 ok(!!r.err, '[008] nobody using the app can read the posting log');
 
@@ -337,6 +337,78 @@ for (const [o, c, m] of [
 ]) { r = await as(R12, ...ins(home(o))); ok(new RegExp(c).test(r.err || ''), `[012] ${m} is rejected`); }
 r = await as(B, `update public.homes set people = 9 where id = $1`, [hRoomDet]);
 ok(!r.err && r.n === 0, '[012] another user cannot change a room\'s details');
+
+
+// [013] Ask board shared (owner's middle path, 4 Dec 2026): signed-in only, live at once, no links or contacts,
+// 5 questions / 20 answers a day, reports still hide, only admins edit.
+const Q1 = '13131313-1313-1313-1313-131313131313', Q2 = '13131313-1313-1313-1313-131313131314';
+await db.query(`insert into auth.users(id) values ($1),($2)`, [Q1, Q2]);
+const insQ = (o = {}) => { const q = { body: 'Sunnybank to UQ without a car: what works?', area: 'Sunnybank', by_name: 'Lin', ...o };
+  const k = Object.keys(q); return [`insert into public.questions(${k.join(',')}) values (${k.map((_, i) => '$' + (i + 1)).join(',')}) returning id,hidden_by_reports,owner`, Object.values(q)]; };
+const insA = (qid, o = {}) => { const a = { question: qid, body: 'Bus 111 to the city, then the 412.', by_name: 'Sam', ...o };
+  const k = Object.keys(a); return [`insert into public.answers(${k.join(',')}) values (${k.map((_, i) => '$' + (i + 1)).join(',')}) returning id`, Object.values(a)]; };
+r = await as('anon', ...insQ());
+ok(!!r.err, '[013] a signed-out visitor cannot ask');
+r = await as(Q2, ...insQ({ hidden_by_reports: true }));
+ok(!r.err && r.rows[0].hidden_by_reports === false, '[013] the client cannot choose to post a question hidden (forced visible)');
+r = await as(Q1, ...insQ({ owner: Q2 }));
+ok(!!r.err, '[013] nobody can ask as someone else');
+r = await as(Q1, ...insQ({ created_at: '2020-01-01' }));
+ok(!r.err && r.rows[0].owner === Q1, '[013] a signed-in user can ask, and it is live at once');
+const aq1 = r.rows?.[0]?.id;
+r = await db.query(`select created_at > now() - interval '1 minute' ok from public.questions where id = $1`, [aq1]);
+ok(r.rows[0]?.ok === true, '[013] the client cannot back-date a question');
+r = await as('anon', `select id, body, by_name from public.questions`);
+ok(r.rows.some(x => x.id === aq1), '[013] a signed-out visitor can read live questions');
+for (const [body, m] of [
+  ['Call me on 0412 345 678 for rooms', 'a phone number'],
+  ['Email rooms@scam.com for details', 'an email'],
+  ['Add 微信 roomking for cheap rooms', 'a WeChat mention'],
+  ['wx: roomking88 cheap rooms here', 'a WeChat ID'],
+  ['Cheap rooms at https://bit.ly/xyz', 'a link'],
+  ['Cheap rooms at www.roomdeal.net', 'a www address'],
+  ['Cheap rooms on roomdeal.com.au now', 'a bare web address'],
+]) { r = await as(Q1, ...insQ({ body })); ok(/ask_text_no_contact/.test(r.err || ''), `[013] ${m} in a question is rejected`); }
+r = await as(Q1, ...insQ({ by_name: 'call 0412345678' }));
+ok(/ask_name_plain/.test(r.err || ''), '[013] a phone number in the display name is rejected');
+r = await as(Q2, ...insA(aq1));
+ok(!r.err, '[013] another signed-in user can answer, live at once');
+const aa1 = r.rows?.[0]?.id;
+r = await as(Q2, ...insA(aq1, { body: 'DM me at room@deal.com' }));
+ok(/ask_text_no_contact/.test(r.err || ''), '[013] an email in an answer is rejected');
+r = await as('anon', `select id from public.answers where question = $1`, [aq1]);
+ok(r.rows.length === 1, '[013] a signed-out visitor can read the answer');
+r = await as(Q2, `update public.questions set body = 'changed by someone else' where id = $1`, [aq1]);
+ok(!r.err && r.n === 0, '[013] another user cannot edit a question');
+r = await as(Q1, `update public.questions set body = 'edited after answers came in' where id = $1`, [aq1]);
+ok(r.n === 0 || !!r.err, '[013] the asker cannot quietly rewrite a question after people answered');
+r = await as(Q2, `delete from public.questions where id = $1`, [aq1]);
+ok(!r.err && r.n === 0, '[013] another user cannot delete a question');
+// daily limits, and deleting your own posts does not reset them
+let made = 1;
+for (let i = 0; i < 6; i++) { r = await as(Q1, ...insQ({ body: 'Question number ' + i + ' about buses' })); if (!r.err) made++; }
+ok(made === 5 && /ask_limit/.test(r.err || ''), '[013] at most 5 questions per account per day');
+await as(Q1, `delete from public.questions where owner = $1 and id <> $2`, [Q1, aq1]);
+r = await as(Q1, ...insQ({ body: 'One more after deleting the others' }));
+ok(/ask_limit/.test(r.err || ''), '[013] deleting your own questions does not reset the daily limit');
+let ans = 1;
+for (let i = 0; i < 21; i++) { r = await as(Q2, ...insA(aq1, { body: 'Answer ' + i })); if (!r.err) ans++; }
+ok(ans === 20 && /ask_limit/.test(r.err || ''), '[013] at most 20 answers per account per day');
+// reports: three hide the question and its answers; then nobody can answer it
+r = await as(ADM, `insert into public.reports(kind,item,why) values ('questions',$1,'scam')`, [aq1]);
+ok(!r.err, '[013] setup: an admin reports the question');
+r = await as('anon', `select id from public.questions where id = $1`, [aq1]);
+ok(r.rows.length === 0, '[013] a report that hides a question (006 rules) hides it from the public');
+r = await as('anon', `select id from public.answers where id = $1`, [aa1]);
+ok(r.rows.length === 0, '[013] answers under a hidden question are hidden too');
+r = await as(D, ...insA(aq1, { body: 'still answering' }));
+ok(!!r.err, '[013] nobody can answer a hidden question');
+r = await as(ADM, `update public.questions set hidden_by_reports = false where id = $1`, [aq1]);
+ok(!r.err && r.n === 1, '[013] an admin can bring a reported question back');
+r = await as(ADM, `delete from public.answers where id = $1`, [aa1]);
+ok(!r.err && r.n === 1, '[013] an admin can delete an answer');
+r = await as(A, `select private.guard_ask()`);
+ok(!!r.err, '[013] nobody can call the Ask guard directly');
 
 console.log(fails ? `\n${fails} FAILED` : '\nAll database checks passed.');
 process.exit(fails ? 1 : 0);

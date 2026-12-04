@@ -29,3 +29,12 @@ test('squad players keep name and paid status; plain names are upgraded', () => 
 test('reports must point at a real list', () =>
   assert.deepEqual(clean({ reports: [{ k: 'homes', id: 'h1' }, { k: '__proto__', id: 'h1' }, { k: 'homes', id: '<b>' }] }).reports.map(r => r.k), ['homes']));
 test('garbage in, a usable object out', () => { const d = clean(null); assert.ok(Array.isArray(d.homes)); });
+
+// Ask board (migration 013): the app refuses the same things the database refuses, before sending.
+test('Ask text: links, phone numbers, emails and WeChat IDs are refused; normal questions pass', () => {
+  const ok = s => vm.runInContext(`askTextOk(${JSON.stringify(s)})`, ctx);
+  for (const s of ['Sunnybank to UQ without a car: what works?', '房东要现金押金又不给收据，怎么办？', 'Bond is $1,000 for 4 weeks, is that ok?', 'Bus 111 then the 412, about 45 min.'])
+    assert.equal(ok(s), true, s);
+  for (const s of ['Call 0412 345 678', 'email me a@b.com', '加微信 roomking', 'wx: roomking88', 'see https://bit.ly/x', 'www.roomdeal.net', 'go to roomdeal.com.au'])
+    assert.equal(ok(s), false, s);
+});

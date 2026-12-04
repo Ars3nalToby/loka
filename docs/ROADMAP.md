@@ -256,6 +256,12 @@ Renters post what they need: budget, zones or suburbs, move-in date, length of s
 campus. Listers browse Wanted and message the renter. A new room that fits a Wanted post is
 shown to that renter on their next visit. This gives Loka value on days with few listings.
 
+### [x] O-Ask. Shared Ask board (Opus, owner override 4 Dec 2026)
+A friend's question was invisible to the owner: Ask, Squads and Favours only saved on the poster's own
+phone. Owner chose the middle path: signed-in only, live at once, links/phones/emails/WeChat IDs refused
+by the database, 5 questions and 20 answers a day, reports hide. Migration 013. Squads and Favours stay
+paused ("opening soon", config.js SOON) until each is shared the same way.
+
 ### [ ] S6. Renter safety pack (Sonnet)
 
 Bilingual, short, linked from every room: inspection checklist, scam warning signs (asked

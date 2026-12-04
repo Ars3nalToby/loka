@@ -26,7 +26,7 @@ const HT={room:['🛏','Room','单间'],unit:['🏢','Whole place','整租'],stu
 const ht=k=>HT[k]||HT.room;
 // art() now lives in js/art.js
 const zone=a=>ZONE[a]||'other';const wk=j=>Math.round(j.pay*(j.hpw||15));
-const ago=x=>x.ago==null?t('just now','刚刚'):x.ago<24?x.ago+t('h ago','小时前'):Math.round(x.ago/24)+t('d ago','天前');
+const ago=x=>x.ago==null||x.ago<1?t('just now','刚刚'):x.ago<24?x.ago+t('h ago','小时前'):Math.round(x.ago/24)+t('d ago','天前');
 
 const isSaved=(k,id)=>S.saved[k].includes(id);
 // ───────── trust, rules, community ─────────
@@ -95,5 +95,5 @@ function emptyBoard(kind){const T={
  homes:[t('No rooms yet. Loka just opened.','还没有房源，Loka 刚刚开张。'),t('Every room is real and checked by a person before it appears. Post what you need and new rooms that fit will find you.','每间房都是真实的，上线前经人工审核。先发个求租，合适的新房源会来找你。'),`<button class="btn" data-a="tab" data-v="wanted">${t('Post what you need · 求租','发布求租')}</button><button class="btn ghost" data-a="newhome">+ ${t('List a room, free','免费发布房源')}</button>`],
  jobs:[t('No jobs yet. Loka just opened.','还没有工作，Loka 刚刚开张。'),t('Every job is checked by a person and must pay at least the national minimum.','每份工作都经人工审核，时薪不得低于全国最低工资。'),`<button class="btn" data-a="newjob">+ ${t('Post a job','发布工作')}</button>`],
  help:NO_SAMPLES?[t('Favours open soon.','帮忙板块即将开放。'),t('This board isn\u2019t shared between phones yet, so posting is paused. Rooms, jobs and 求租 posts are live now.','这个板块还没有联网，所以暂停发布。房源、工作和求租已经开放。'),'']:[t('No favours yet.','还没有求助。'),t('Need a pickup, a hand moving or someone to translate at an inspection? Be the first to post.','需要接机、搬家帮手或看房翻译？第一个发布吧。'),''],
- ask:NO_SAMPLES?[t('Ask opens soon.','问答即将开放。'),t('Questions aren\u2019t shared between phones yet, so asking is paused. Rooms, jobs and 求租 posts are live now.','问答还没有联网，所以暂停提问。房源、工作和求租已经开放。'),'']:[t('No questions yet.','还没有问题。'),t('Ask about renting, work or getting around. Someone who has been here longer may know.','问租房、工作或出行的事，来得早的人可能知道。'),'']}[kind];
+ ask:NO_SAMPLES&&!(typeof DB!=='undefined'&&DB.qaOk)?[t('Ask opens soon.','问答即将开放。'),t('Questions aren\u2019t shared between phones yet, so asking is paused. Rooms, jobs and 求租 posts are live now.','问答还没有联网，所以暂停提问。房源、工作和求租已经开放。'),'']:[t('No questions yet. Be the first to ask.','还没有问题，来问第一个吧。'),t('Ask about renting, work or getting around. Someone who has been here longer may know.','问租房、工作或出行的事，来得早的人可能知道。'),'']}[kind];
  return `<div class="card empty-board"><div class="tt">${T[0]}</div><div class="meta">${T[1]}</div>${T[2]?`<div class="cta">${T[2]}</div>`:''}</div>`}
