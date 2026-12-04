@@ -14,6 +14,14 @@ function calc(){const set=(id,html)=>{const e=document.getElementById(id);if(e)e
  set('s_out',w<=RULES.studentHrs?`<b>${w}</b> / ${RULES.studentHrs} ${t('hours this fortnight. Within the limit while your course is in session.','小时（本两周）。在上课期间的限额内。')}`:`<b style="color:var(--hot)">${w}</b> / ${RULES.studentHrs}: ${t('over by','超出')} ${w-RULES.studentHrs} ${t('hours. This can put a student visa at risk during term. Limits do not apply in official course breaks.','小时。学期内超时可能影响学生签证；官方假期不受此限。')}`)}
 
 let ADREP=null;
+// What is waiting for an admin: listings and jobs to review (or hidden by reports), 求租 to review, open reports.
+function adminWaiting(){const q=x=>x.db&&(x.status==='pending'||x.hidden),p=S.homes.filter(q).length+S.jobs.filter(q).length,
+ w=(S.wanted||[]).filter(x=>x.db&&x.status==='pending').length,r=Array.isArray(ADREP)?ADREP.length:0;return{p,w,r,n:p+w+r}}
+// Top of Me for admins (owner 4 Dec 2026: "I can't feel that I'm admin"). Wiggles while something is waiting.
+function adminCard(){if(!DB.on||!DB.admin)return '';
+ if(ADREP==null){ADREP=[];dbReports().then(r=>{ADREP=r||[];if(tab==='me'||tab==='admin')render()}).catch(()=>{})}
+ const a=adminWaiting(),parts=[a.p?t(a.p+' to review',a.p+' 条待审核'):'',a.w?t(a.w+' 求租',a.w+' 条求租'):'',a.r?t(a.r+' reports',a.r+' 条举报'):''].filter(Boolean);
+ return `<button class="admc${a.n?' wait':''}" data-a="tab" data-v="admin"><span class="admc-ico">${ico('shield')}</span><span class="admc-t"><b>${t('You’re a Loka admin','你是 Loka 管理员')}</b><i>${a.n?parts.join(' · '):t('All clear. Nothing waiting for you.','都处理完了，没有待办。')}</i></span>${a.n?`<em aria-label="${t(a.n+' waiting',a.n+' 条待办')}">${a.n}</em>`:''}<span class="admc-go" aria-hidden="true">→</span></button>`}
 function adminLive(){if(!DB.admin)return `<h1>${t('Admin <em>desk.</em>','管理<em>后台。</em>')}</h1><div class="note">${AUTHU?t('This account is not an admin. The database only lets Loka admins review listings.','这个账户不是管理员。只有 Loka 管理员能审核信息，这由数据库把关。'):t('Sign in with an admin account to review listings.','请用管理员账户登录后审核。')}</div>${AUTHU?'':`<button class="btn" data-a="signin">${t('Sign in','登录')}</button>`}`;
  if(ADREP==null){ADREP=[];dbReports().then(r=>{ADREP=r;if(tab==='admin')render()})}
  const pend=[...S.homes.filter(x=>x.db&&(x.status==='pending'||x.hidden)).map(x=>({k:'homes',x})),...S.jobs.filter(x=>x.db&&(x.status==='pending'||x.hidden)).map(x=>({k:'jobs',x}))];

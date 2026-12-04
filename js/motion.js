@@ -37,4 +37,11 @@ function edgeFade(el){const max=el.scrollWidth-el.clientWidth;el.classList.toggl
 function edgeAll(){document.querySelectorAll(HROWS).forEach(edgeFade)}
 addEventListener('scroll',e=>{const el=e.target;if(el&&el.matches&&el.matches(HROWS))edgeFade(el)},{capture:true,passive:true});
 addEventListener('resize',()=>requestAnimationFrame(edgeAll));
+// Jelly press (owner 4 Dec 2026: "more jellyish, cuter"). When a finger lifts off a card, button or chip it
+// squishes and wobbles back, like jelly. Web Animations on the separate `scale` property, so it never fights the
+// element's own transform or entrance animation. Off under Reduce Motion.
+const JELLY='.btn,.chip,.card,.tile,.rnote,.mini,.acct-card,.admc,.llcard,.post,.hero,.match,.tickb';
+const JELLY_KF=[{scale:'1 1'},{scale:'1.045 .94',offset:.22},{scale:'.97 1.035',offset:.44},{scale:'1.015 .99',offset:.66},{scale:'.995 1.005',offset:.84},{scale:'1 1'}];
+function jelly(el){if(REDUCED.matches||!el||!el.animate||el.disabled)return;try{(el._jl&&el._jl.cancel());el._jl=el.animate(JELLY_KF,{duration:560,easing:'ease-out'})}catch(e){}}
+addEventListener('pointerup',e=>{const el=e.target&&e.target.closest&&e.target.closest(JELLY);if(el)jelly(el)},{passive:true});
 new MutationObserver(()=>requestAnimationFrame(edgeAll)).observe(document.documentElement,{childList:true,subtree:true});

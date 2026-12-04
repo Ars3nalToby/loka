@@ -119,7 +119,7 @@ function render(){
  }
  if(tab==='me'){
   const mine=S.squads.filter(inSquad),sh=S.homes.filter(x=>isSaved('homes',x.id)),sj=S.jobs.filter(x=>isSaved('jobs',x.id));
-  h+=accountCard()+`<h1>${S.me?esc(S.me):t('Who are you?','你是谁？')}</h1><label>${t('Display name','显示名字')}</label><input id="meName" value="${esc(S.me)}" placeholder="${t('e.g. Jing','例如 阿良')}"><button class="btn" data-a="saveme">${t('Save','保存')}</button>
+  h+=adminCard()+accountCard()+`<h1>${S.me?esc(S.me):t('Who are you?','你是谁？')}</h1><label>${t('Display name','显示名字')}</label><input id="meName" value="${esc(S.me)}" placeholder="${t('e.g. Jing','例如 阿良')}"><button class="btn" data-a="saveme">${t('Save','保存')}</button>
   <div class="sec">${t('Saved homes','收藏的房源')}</div>${sh.map(x=>`<button class="card" data-a="home" data-v="${x.id}"><div class="tt">$${x.rent}/${t('wk','周')} · ${esc(ttl(x.title))}</div><div class="meta">${esc(x.area)}</div></button>`).join('')||`<div class="note">${t('Tap ♥ on a home to keep it here.','点 ♥ 收藏房源。')}</div>`}
   ${compareHtml(sh)}
   <div class="sec">${t('Saved jobs','收藏的工作')}</div>${sj.map(x=>`<button class="card" data-a="job" data-v="${x.id}"><div class="tt">$${x.pay}/${t('h','时')} · ${esc(ttl(x.title))}</div><div class="meta">${esc(x.area)}</div></button>`).join('')||`<div class="note">${t('Tap ♥ on a job to keep it here.','点 ♥ 收藏工作。')}</div>`}
@@ -135,7 +135,7 @@ function render(){
  }
  a.innerHTML=h;motion();hdr();if(tab==='home')liveLoad();
  const main=tab==='wanted'?'homes':['help','guide','tools','earn','play','about','rights','today','landed','guides'].includes(tab)?'home':['admin','privacy','terms','check'].includes(tab)?'me':tab;
- document.getElementById('nav').innerHTML=[['home',t('Home','首页')],['homes',t('Rooms','招租')],['jobs',t('Jobs','找工')],['ask',t('Ask','问问')],['me',t('Me','我的')]].map(n=>`<button class="${main===n[0]?'on':''}" data-a="tab" data-v="${n[0]}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[n[0]]}</svg>${n[1]}</button>`).join('');
+ document.getElementById('nav').innerHTML=[['home',t('Home','首页')],['homes',t('Rooms','招租')],['jobs',t('Jobs','找工')],['ask',t('Ask','问问')],['me',t('Me','我的')]].map(n=>`<button class="${main===n[0]?'on':''}" data-a="tab" data-v="${n[0]}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[n[0]]}</svg>${n[1]}${n[0]==='me'&&DB.on&&DB.admin&&adminWaiting().n?`<i class="ndot" aria-label="${t('Admin: something to review','管理员：有待审核')}"></i>`:''}</button>`).join('');
  if(tab==='tools')calc();
  const c=document.getElementById('cnt');if(c)c.textContent=LC;
 }

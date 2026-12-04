@@ -955,3 +955,18 @@ button,[data-a]{-webkit-tap-highlight-color:transparent;touch-action:manipulatio
 .facts>div{background:var(--bg2);border-radius:12px;padding:9px 11px;min-width:0}
 .facts dt{font-size:12px;color:var(--mut)}
 .facts dd{margin:2px 0 0;font-weight:700;font-size:14.5px;overflow-wrap:anywhere}
+
+/* Admin card at the top of Me (adminCard in more.js) */
+.admc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:4px 0 16px;padding:14px 16px;border-radius:22px;background:#1F6B54;color:#fff;box-shadow:0 14px 30px -18px rgba(31,107,84,.9)}
+.admc-ico{flex:none;width:42px;height:42px;border-radius:14px;background:rgba(255,255,255,.16);display:grid;place-items:center}
+.admc-ico svg{width:22px;height:22px}
+.admc-t{flex:1;min-width:0}.admc-t b{display:block;font-size:16px;font-weight:800}.admc-t i{display:block;font-style:normal;font-size:13px;opacity:.85;margin-top:2px;overflow-wrap:anywhere}
+.admc em{flex:none;font-style:normal;font-weight:900;font-size:15px;min-width:30px;height:30px;padding:0 8px;border-radius:99px;background:#FFD36E;color:#3B2A00;display:grid;place-items:center}
+.admc-go{flex:none;font-size:20px;opacity:.8}
+.admc.wait{animation:admwiggle 4.2s ease-in-out infinite}
+.admc.wait em{animation:admpop 1.4s ease-in-out infinite}
+@keyframes admwiggle{0%,82%,100%{transform:rotate(0)}85%{transform:rotate(-1.6deg) scale(1.01)}88%{transform:rotate(1.4deg) scale(1.01)}91%{transform:rotate(-.9deg)}94%{transform:rotate(.5deg)}97%{transform:rotate(0)}}
+@keyframes admpop{0%,100%{scale:1}50%{scale:1.12}}
+#nav button{position:relative}
+.ndot{position:absolute;top:6px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:#E4573D;box-shadow:0 0 0 2px var(--bg)}
+@media (prefers-reduced-motion:reduce){.admc.wait,.admc.wait em{animation:none}}
