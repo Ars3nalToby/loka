@@ -48,3 +48,11 @@ test('handler returns 502 and no-store when the source fails', async () => {
   const r = mockRes(); await live({ method: 'GET', query: { k: 'transit' } }, r); globalThis.fetch = f;
   assert.equal(r.code, 502); assert.equal(r.h['Cache-Control'], 'no-store');
 });
+test('handler refuses extra query parameters, so the edge cache cannot be skipped (audit 5 Dec 2026)', async () => {
+  const mk = q => { const r = { code: 0, h: {}, body: '', setHeader(k, v) { this.h[k] = v }, status(c) { this.code = c; return this }, end(b) { this.body = b; return this } }; return [{ method: 'GET', query: q }, r] };
+  for (const q of [{ k: 'events', x: '1' }, { k: ['events', 'weather'] }, { k: 'weather', _: 'cachebust' }]) {
+    const [req, res] = mk(q); await live(req, res);
+    assert.equal(res.code, 400, JSON.stringify(q));
+  }
+  const [req, res] = mk({ k: 'nope' }); await live(req, res); assert.equal(res.code, 400);
+});

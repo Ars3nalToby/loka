@@ -87,7 +87,7 @@ function scoutGo(){const d=scoutPending();if(!d){closeSheet();return toast(t('Th
 // After sign-in, pick up a waiting draft (the landlord came from a scout link).
 function scoutAfterSignIn(){const d=scoutPending();if(d&&!document.getElementById('h_title'))setTimeout(()=>scoutFill(d),300)}
 function openDraftFromHash(){const m=location.hash.match(/^#\/draft\/([\w-]+)$/);if(!m)return false;
- history.replaceState(null,'',location.pathname+location.search);
+ history.replaceState(history.state,'',location.pathname+location.search);
  const d=scoutDecode(m[1]);tab='homes';render();
  if(!d){toast(t('That link is broken or too old.','链接无效或已过期。'));return true}
  scoutSave(d);scoutLanding(d);return true}

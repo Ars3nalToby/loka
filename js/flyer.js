@@ -18,7 +18,7 @@ const SRC_KEY='loka-src';
 function srcClean(s){return String(s||'').toLowerCase().trim().replace(/[\s_]+/g,'-').replace(/[^a-z0-9-]/g,'').replace(/-+/g,'-').replace(/^-|-$/g,'').slice(0,24)}
 (function srcCapture(){try{if(typeof location==='undefined'||!location.search)return;const q=new URLSearchParams(location.search);if(!q.has('src'))return;
  const s=srcClean(q.get('src'));if(s&&!srcGet())localStorage.setItem(SRC_KEY,JSON.stringify({s,at:Date.now()}));
- q.delete('src');const rest=q.toString();history.replaceState(null,'',location.pathname+(rest?'?'+rest:'')+location.hash)}catch(e){}})();
+ q.delete('src');const rest=q.toString();history.replaceState(history.state,'',location.pathname+(rest?'?'+rest:'')+location.hash)}catch(e){}})();
 function srcGet(){try{const j=JSON.parse(localStorage.getItem(SRC_KEY)||'null');if(!j||!j.at||Date.now()-j.at>60*864e5)return'';return srcClean(j.s)}catch(e){return''}}
 // Sign-up metadata for auth.js: {src} or nothing.
 function srcData(){const s=srcGet();return s?{src:s}:undefined}

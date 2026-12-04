@@ -1,6 +1,6 @@
 // Loka · app.js: render() for every screen, all click/input handlers, start-up. Loads last.
 // Classic script: shares global scope with the other js/ files. Load order is set in index.html.
-function render(){
+function render(){navSync();
  document.documentElement.lang=S.lang==='zh'?'zh':'en';
  const a=document.getElementById('app');const back=`<button class="back" data-a="tab" data-v="home">← ${t('Home','首页')}</button>`;
  const zh=S.lang==='zh';
@@ -40,7 +40,7 @@ function render(){
   <button class="gcta" data-a="tab" data-v="guides"><span class="gc-i">📕</span><span><b>${t('How to play Brisbane','布村怎么玩')}</b><i>${t('Creator-style day plans, joined to today’s real events.','像博主那样的攻略，接上今天真实的活动。')}</i></span><em>→</em></button>
   ${landmarksHtml()}
   ${slangCard()}
-  ${NO_SAMPLES?'':`<div class="res">${t('Loka is flagging','Loka 目前标记出')} <b>${bad}</b> ${t('sample listings that break a rule: bond over 4 weeks or pay under the minimum.','条违规示例：押金超过 4 周或时薪低于最低工资。')}</div>`}<button class="link" data-a="tab" data-v="about">${t('How Loka works and the listing rules','Loka 怎么运作 · 发布规则')}</button>`;
+  ${NO_SAMPLES?'':`<div class="res">${t('Loka is flagging','Loka 目前标记出')} <b>${bad}</b> ${t('sample listings that break a rule: bond over 4 weeks or pay under the minimum.','条违规示例：押金超过 4 周或时薪低于最低工资。')}</div>`}<button class="link" data-a="tab" data-v="about">${t('How Loka works and the listing rules','Loka 怎么运作 · 发布规则')}</button><div class="flinks"><a href="/privacy" data-a="tab" data-v="privacy">${t('Privacy','隐私说明')}</a><span aria-hidden="true">·</span><a href="/terms" data-a="tab" data-v="terms">${t('Terms','使用条款')}</a><span aria-hidden="true">·</span><a href="mailto:${esc(BRAND.contact)}">${esc(BRAND.contact)}</a></div>`;
   if(need.length)h+=`<div class="sec">${t('One spot short','就差一个')}</div>`+need.map(q=>`<button class="card" data-a="open" data-v="${q.id}"><div class="row"><div><div class="tt">${sp(q.sport)[0]} ${esc(q.title)}</div><div class="meta">${when(q.start)} · ${esc(q.area)}</div></div>${badge(q)}</div></button>`).join('');
  }
  if(tab==='homes'){
@@ -152,10 +152,12 @@ document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b){if(e.target.id==='sheet')closeSheet();return}
  if(SOON.has(b.dataset.a))return toast(t('Opening soon. This board isn\u2019t shared yet.','即将开放，这个板块还没联网。'));
  const a=b.dataset.a,v=b.dataset.v,q=S.squads.find(x=>x.id===v);
+ if(b.tagName==='A'&&b.dataset.a==='tab')e.preventDefault(); // in-app links: the real href is for search engines and new tabs
  if(a==='theme')return setTheme(!isDark(),b);
  if(a==='lmrooms'){hf={...HF0,z:zone(v)};rview='map';mapSel='';tab='homes';render();scrollTo(0,0);return}
  if(a==='evf'){liveF=v;liveRepaint();return}
  if(a==='liver'){b.classList.add('spin1');liveLoad(true);return}
+ if(a==='aderr')return adminErrors();
  if(a==='install')return doInstall();
  if(a==='runcheck')return runCheck();
  if(a==='guide1')return guideSheet(v);
@@ -164,7 +166,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='persist'){if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(()=>runCheck());return}
  if(a==='slang'){slangOff++;b.classList.remove('flip');void b.offsetWidth;b.innerHTML=slangCard().replace(/^<button[^>]*>|<\/button>$/g,'');b.classList.add('flip');return}
  if(a==='lang'){S.lang=S.lang==='zh'?'en':'zh';save();render()}
- if(a==='tab'){tab=v;closeSheet();render();scrollTo(0,0)}
+ if(a==='tab'){if(!NAV_TABS.includes(v))return;tab=v;closeSheet();render();scrollTo(0,0)}
  if(a==='filter'){filter=v;render()}
  if(a==='hfby'){hfOpen=true;hf.by=hf.by===+v?-1:+v;render();return}
  if(a==='hf'){hfOpen=true;const k=b.dataset.k;if(k==='type')hf.type=v;else if(k==='max')hf.max=+v;else hf[k]=!hf[k];render()}
@@ -291,9 +293,10 @@ addEventListener('load',swRegister);
 // gone past ("stuck"). Poster text fades out before it reaches the header, so nothing is seen half cut.
 // Wide screens: the poster is a separate rounded card below an ordinary header.
 // Header height is measured, never guessed: fonts and iPhone browsers change it by a pixel or two.
-var hdrObs=null;function hdrSize(e){const h=e.getBoundingClientRect().height;if(h)document.documentElement.style.setProperty('--hh',h.toFixed(2)+'px')}
+var hdrObs=null,hdrObsEl=null;function hdrSize(e){const h=e.getBoundingClientRect().height;if(h)document.documentElement.style.setProperty('--hh',h.toFixed(2)+'px')}
 function hdr(){hdrRaf=0;const e=document.getElementById('top');if(!e)return;const p=tab==='home'?document.querySelector('.hposter'):null,on=!!p&&!WIDE.matches;
- if(!hdrObs&&window.ResizeObserver){hdrObs=new ResizeObserver(()=>hdrSize(e));hdrObs.observe(e)}hdrSize(e);
+ // render() builds a new header each time: watch the current one, not the first one ever drawn (audit 5 Dec 2026).
+ if(window.ResizeObserver){if(!hdrObs)hdrObs=new ResizeObserver(es=>{for(const x of es)if(x.target.isConnected)hdrSize(x.target)});if(hdrObsEl!==e){if(hdrObsEl)hdrObs.unobserve(hdrObsEl);hdrObs.observe(e);hdrObsEl=e}}hdrSize(e);
  document.documentElement.classList.toggle('pullgreen',on&&scrollY<300);
  e.classList.toggle('onposter',on);const hb=e.getBoundingClientRect().bottom;
  if(on){const past=p.getBoundingClientRect().bottom<=hb+2;e.classList.toggle('stuck',past);e.classList.toggle('green',!past&&scrollY>8)}

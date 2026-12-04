@@ -1,2 +1,10 @@
+# Not part of the website. The repo is public anyway; this just keeps notes and tools off lokabne.au.
 supabase
 tests
+tools
+docs
+HANDOFF.md
+AGENTS.md
+CLAUDE.md
+README.md
+node_modules

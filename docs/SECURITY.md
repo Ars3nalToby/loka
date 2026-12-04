@@ -92,3 +92,9 @@ npx eslint@9 <scripts in index.html order>   # see HANDOFF.md for the one-liner
 
 ## Robot check 3 Dec 2026
 - Turnstile built into sign-in (docs/AUTH.md). Site key live 3 Dec; owner enabled CAPTCHA in Supabase 3 Dec.
+
+## Audit 5 Dec 2026 (migration 014, written, NOT applied live yet)
+- App error reports: `public.log_client_error()` (anon + authenticated may call) writes to `private.client_errors`, which the API cannot read or write. Fields length-capped; emails, phone numbers and long numbers blanked in the browser and again in the database; same message within an hour only bumps a counter; at most 300 new rows an hour; rows expire after 30 days. Read only through `public.client_errors_recent()`, admins only. The Supabase advisor will list log_client_error as a SECURITY DEFINER function callable by signed-out users: intended.
+- `/api/live` refuses any query parameter other than `k`, so the edge cache cannot be skipped with made-up parameters.
+- Fonts self-hosted: CSP no longer allows fonts.googleapis.com / fonts.gstatic.com.
+- Tested offline: tests/db/rls_check.mjs [014] (12 checks), tests/errors.test.mjs, tests/live.test.mjs.

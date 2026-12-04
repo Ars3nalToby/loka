@@ -1,5 +1,5 @@
 {"id":"/","name":"Loka · 布村生活站","short_name":"Loka","description":"Brisbane rooms, jobs and today's city life, checked against Queensland rules. 布里斯班租房、找工、今日布村。",
-"start_url":"/","scope":"/","display":"standalone","orientation":"portrait","background_color":"#F4F0E7","theme_color":"#1F6F5C","lang":"en-AU","dir":"ltr",
+"start_url":"/","scope":"/","display":"standalone","orientation":"portrait","background_color":"#F4F0E7","theme_color":"#F4F0E7","lang":"en-AU","dir":"ltr",
 "categories":["lifestyle","travel","education"],
 "icons":[{"src":"icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icons/icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}],
 "shortcuts":[

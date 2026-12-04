@@ -11,6 +11,7 @@
 //     function cannot be pointed at another site (no SSRF). The only input is the key k.
 //   • Every field is turned into plain text and cut to a maximum length. Links are kept only when
 //     they are https and on the source's own domain. The browser still escapes everything (esc()).
+//   • Only the ?k= parameter is accepted, so the edge cache cannot be skipped with made-up parameters.
 //   • Upstream bodies over 3 MB are refused; each fetch times out after 8 s.
 //   • Responses are cached at Vercel's edge (s-maxage), so the official sites see only a few
 //     requests an hour however many people open Loka.
@@ -84,6 +85,9 @@ async function handler(req, res) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.setHeader('Allow', 'GET, HEAD'); return res.status(405).end('{"error":"method"}'); }
+  // Only ?k=… is allowed. Any other parameter would make a new edge-cache copy, so a stranger could add
+  // random ones (?k=events&x=1, &x=2 …) to skip the cache and make every request hit the official sites.
+  if (Object.keys(req.query || {}).some(q => q !== 'k') || Array.isArray(req.query && req.query.k)) return res.status(400).end('{"error":"only k is allowed"}');
   const k = String((req.query && req.query.k) || ''), src = Object.prototype.hasOwnProperty.call(SRC, k) ? SRC[k] : null;
   if (!src) return res.status(400).end('{"error":"unknown feed"}');
   try {

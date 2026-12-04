@@ -973,3 +973,7 @@ button,[data-a]{-webkit-tap-highlight-color:transparent;touch-action:manipulatio
 
 /* Live site: boards that are not shared yet (config.js SOON) hide their post buttons. */
 html.soon-ask [data-a=asknew],html.soon-ask [data-a=askreply],html.soon-help [data-a=newtask],html.soon-help [data-a=offer],html.soon-play [data-a=new],html.soon-play [data-a=join],html.soon-play [data-a=courtsq]{display:none!important}
+
+/* Home footer links (audit 5 Dec 2026): real addresses for search engines, in-app tabs for people */
+.flinks{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 10px;margin:6px 0 18px;font-size:13px;color:var(--mut)}.flinks a{color:var(--mut);text-decoration:underline;text-underline-offset:2px;padding:12px 4px;display:inline-block}.flinks span{align-self:center}
+.nojs{padding:24px 20px;line-height:1.6}.nojs h1{font-size:28px}.nojs a{color:#1F6F5C;font-weight:700}

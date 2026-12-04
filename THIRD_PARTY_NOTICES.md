@@ -41,3 +41,12 @@ They are drawn into flyer and story images; the OFL allows this without notice.
 - Brisbane City Council events: Brisbane City Council open data, Creative Commons Attribution 4.0 (CC BY 4.0). Descriptions are shortened.
 - Translink service notices and Bureau of Meteorology warnings: shown as short headlines with a link to the official page.
   Both are offered for personal, non-commercial use; written permission is needed before any commercial use of Loka.
+
+## Fonts — `fonts/`, declared in `css/fonts.css` (self-hosted since 5 Dec 2026)
+
+- **Nunito** (variable, latin + latin-ext, normal + italic), Copyright 2014 The Nunito Project Authors. Full licence: `fonts/OFL-Nunito.txt`.
+- **Noto Sans SC** (variable, split by character range), Copyright Google Inc.. Full licence: `fonts/OFL-NotoSansSC.txt`.
+- **Bagel Fat One** (latin + latin-ext), Copyright 2022 The Bagel Fat Project Authors. Full licence: `fonts/OFL-BagelFatOne.txt`.
+
+All three are under the SIL Open Font License 1.1. Files taken unchanged from the Fontsource npm packages
+(`@fontsource-variable/nunito`, `@fontsource-variable/noto-sans-sc`, `@fontsource/bagel-fat-one`).

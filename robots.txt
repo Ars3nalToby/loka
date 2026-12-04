@@ -1,0 +1,6 @@
+# Loka · lokabne.au
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://lokabne.au/sitemap.xml

@@ -33,7 +33,7 @@ await db.exec(`
   grant execute on function auth.uid() to anon, authenticated;
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-for (const f of ['001_init.sql', '002_lock_functions.sql', '003_lister_name.sql', '004_admin_emails.sql', '005_contact_reveal_limit.sql', '006_owner_alerts_report_guard.sql', '007_wanted.sql', '008_post_limit_qa_close.sql', '009_audit_fixes.sql', '010_contact_insert_review.sql', '011_revoke_extra_grants.sql', '012_room_details.sql', '013_ask_shared.sql'])
+for (const f of ['001_init.sql', '002_lock_functions.sql', '003_lister_name.sql', '004_admin_emails.sql', '005_contact_reveal_limit.sql', '006_owner_alerts_report_guard.sql', '007_wanted.sql', '008_post_limit_qa_close.sql', '009_audit_fixes.sql', '010_contact_insert_review.sql', '011_revoke_extra_grants.sql', '012_room_details.sql', '013_ask_shared.sql', '014_client_errors.sql'])
   await db.exec(readFileSync(new URL('../../supabase/migrations/' + f, import.meta.url), 'utf8'));
 await db.exec(`insert into auth.users(id) values ('${A}'),('${B}'),('${ADM}'); update public.profiles set is_admin = true where id = '${ADM}';`);
 ok((await db.query('select count(*)::int c from public.suburbs')).rows[0].c === 53, '53 suburbs loaded from js/suburbs.js');
@@ -409,6 +409,34 @@ r = await as(ADM, `delete from public.answers where id = $1`, [aa1]);
 ok(!r.err && r.n === 1, '[013] an admin can delete an answer');
 r = await as(A, `select private.guard_ask()`);
 ok(!!r.err, '[013] nobody can call the Ask guard directly');
+
+// [014] App error reports: anyone can send one, nobody but an admin can read them, floods are capped.
+r = await as('anon', `select public.log_client_error('TypeError: x is undefined at me@example.com 0412 345 678', 'https://lokabne.au/js/app.js?v=1#x', 'homes', 'loka-v55', 'Mozilla/5.0')`);
+ok(!r.err, '[014] a signed-out visitor can send an error report');
+r = await as('anon', `select * from private.client_errors`);
+ok(!!r.err, '[014] the API cannot read the error table directly');
+r = await as('anon', `insert into private.client_errors(msg) values ('x')`);
+ok(!!r.err, '[014] the API cannot write the error table directly');
+r = await as('anon', `select * from public.client_errors_recent()`);
+ok(!!r.err, '[014] a signed-out visitor cannot read error reports');
+r = await as(A, `select * from public.client_errors_recent()`);
+ok(/admins only/.test(r.err || ''), '[014] a signed-in non-admin cannot read error reports');
+r = await as(ADM, `select * from public.client_errors_recent()`);
+ok(!r.err && r.rows.length === 1, '[014] an admin can read error reports');
+const e0 = r.rows[0] || {};
+ok(!/example\.com|0412/.test(e0.msg || '') && /\[email\]/.test(e0.msg || '') && /\[number\]/.test(e0.msg || ''), '[014] emails and phone numbers are blanked before storing');
+ok(e0.src === 'https://lokabne.au/js/app.js', '[014] the query string and #part of the file address are dropped');
+for (let i = 0; i < 5; i++) await as('anon', `select public.log_client_error('TypeError: x is undefined at me@example.com 0412 345 678', null, 'homes', 'loka-v55', null)`);
+r = await as(ADM, `select n from public.client_errors_recent()`);
+ok(r.rows.length === 1 && r.rows[0].n === 6, '[014] the same error again only adds to its counter');
+await as('anon', `select public.log_client_error(repeat('A', 5000), repeat('B', 5000), repeat('C', 500), repeat('D', 500), repeat('E', 5000))`);
+r = await as(ADM, `select length(msg) m, length(src) s, length(page) p, length(ver) v, length(ua) u from public.client_errors_recent() order by last_at desc limit 1`);
+ok(r.rows[0] && r.rows[0].m <= 300 && r.rows[0].s <= 200 && r.rows[0].p <= 40 && r.rows[0].v <= 20 && r.rows[0].u <= 160, '[014] every field is cut to its limit');
+for (let i = 0; i < 320; i++) await as('anon', `select public.log_client_error('flood ' || $1::text)`, [String(i)]);
+const cnt = (await db.query(`select count(*)::int c from private.client_errors`)).rows[0].c;
+ok(cnt <= 300, `[014] at most 300 new reports an hour are kept (kept ${cnt})`);
+r = await as('anon', `select private.scrub('x', 5)`);
+ok(!!r.err, '[014] nobody can call the scrub helper directly');
 
 console.log(fails ? `\n${fails} FAILED` : '\nAll database checks passed.');
 process.exit(fails ? 1 : 0);

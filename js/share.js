@@ -87,14 +87,16 @@ async function shareInstagram(id){const x=S.homes.find(h=>h.id===id);if(!x||!sha
 // ---------- Shared links: #/room/<id> opens that room ----------
 // Home-screen shortcuts open #/go/<tab>. Only tabs in this list are allowed.
 const GO_TABS=['wanted','homes','jobs','today','landed','play','rights','guides'];
-function openFromHash(){if(typeof openDraftFromHash==='function'&&openDraftFromHash())return;if(location.hash==='#/go/list'){tab='homes';render();scrollTo(0,0);history.replaceState(null,'',location.pathname+location.search);flyerLanding();return}
- const g=location.hash.match(/^#\/go\/([a-z]+)$/);if(g&&GO_TABS.includes(g[1])){tab=g[1];render();scrollTo(0,0);history.replaceState(null,'',location.pathname+location.search);return}
+// Deep links replace the history entry instead of adding one (see navSync in ui.js).
+function openFromHash(){navMode='replace';try{openFromHash0()}finally{navMode=''}}
+function openFromHash0(){if(typeof openDraftFromHash==='function'&&openDraftFromHash())return;if(location.hash==='#/go/list'){tab='homes';render();scrollTo(0,0);history.replaceState(history.state,'',location.pathname+location.search);flyerLanding();return}
+ const g=location.hash.match(/^#\/go\/([a-z]+)$/);if(g&&GO_TABS.includes(g[1])){tab=g[1];render();scrollTo(0,0);history.replaceState(history.state,'',location.pathname+location.search);return}
  const m=location.hash.match(/^#\/room\/([\w-]+)/);if(!m)return;const id=m[1];
  if(S.homes.some(h=>h.id===id)){tab='homes';render();homeDetail(id)}
  // A first-time visitor (QR, WeChat link) has no saved copy yet: wait for the database before saying "not found".
  else if(typeof authReady==='function'&&authReady()&&!(typeof DB!=='undefined'&&DB.on)){PEND_ROOM=id;tab='homes';render();toast(t('Opening the room…','正在打开这间房…'))}
  else{tab='homes';render();toast(t('That room is not on Loka yet, or it was taken down.','这间房还没上 Loka，或已下架。'))}
- history.replaceState(null,'',location.pathname+location.search)}
+ history.replaceState(history.state,'',location.pathname+location.search)}
 // Called by dbLoad() when it finishes (also when it fails, so the visitor always gets an answer).
 let PEND_ROOM=null;
 function openPendingRoom(){const id=PEND_ROOM;if(!id)return;PEND_ROOM=null;

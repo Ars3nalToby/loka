@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-AU">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -12,7 +12,11 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="canonical" href="https://lokabne.au/">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://lokabne.au/">
+<meta property="og:locale" content="en_AU">
+<meta property="og:locale:alternate" content="zh_CN">
 <meta property="og:site_name" content="Loka · 布村生活站">
 <meta property="og:title" content="Loka · 布村生活站 — Brisbane rooms &amp; jobs">
 <meta property="og:description" content="Rooms and jobs in Brisbane's inner city and south side, checked against Queensland rules. 中文 OK.">
@@ -22,12 +26,14 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="Loka: Brisbane rooms and jobs checked against Queensland rules. 布里斯班招租与找工。">
 <title>Loka — Brisbane, sorted</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@400;600;700;800;900&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/bagel-fat-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/app.css">
 <script src="js/theme.js"></script>
 <!-- Scripts load in this order and share one global scope. See HANDOFF.md "File map". -->
 <script src="js/config.js" defer></script>
+<script src="js/errors.js" defer></script>
 <script src="js/rules.js" defer></script>
 <script src="js/store.js" defer></script>
 <script src="js/seed.js" defer></script>
@@ -60,6 +66,13 @@
 <script src="js/app.js" defer></script>
 </head>
 <body>
+<noscript><div class="wrap nojs">
+<h1>Loka · 布村生活站 — Brisbane rooms and jobs</h1>
+<p>Loka is a free notice board for rooms and jobs in Brisbane's inner city and south side (Sunnybank, Sunnybank Hills, Rochedale, Mt Gravatt, St Lucia, South Brisbane and more). Every room and job is checked by a person before it appears, and checked against Queensland rules: bond at most 4 weeks of rent, rent in advance limits, and pay never under the national minimum wage. For students, working-holiday makers, new arrivals and locals. English and 中文.</p>
+<p>Loka 是布里斯班免费的招租和找工作信息板，覆盖市中心和南区（Sunnybank、Sunnybank Hills、Rochedale、Mt Gravatt、St Lucia、South Brisbane 等）。每条房源和工作上线前都经人工审核，并按昆州规定检查：押金最多 4 周房租、预付房租上限、时薪不低于全国最低工资。适合留学生、打工度假、新移民和本地人。</p>
+<p>Loka needs JavaScript to run. 请开启 JavaScript 使用 Loka。</p>
+<p><a href="/privacy">Privacy · 隐私说明</a> · <a href="/terms">Terms of use · 使用条款</a> · <a href="mailto:hello@lokabne.au">hello@lokabne.au</a></p>
+</div></noscript>
 <div class="wrap" id="app"></div>
 <nav id="nav"></nav>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>

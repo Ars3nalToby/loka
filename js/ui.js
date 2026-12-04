@@ -32,14 +32,47 @@ const isSaved=(k,id)=>S.saved[k].includes(id);
 // ───────── trust, rules, community ─────────
 const ROLE={owner:['Owner','业主'],head:['Tenant sub-letting','二房东（转租）'],agent:['Licensed agent','持牌中介']};
 const IC={home:'<path d="M3 11l9-7 9 7v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',homes:'<path d="M3 19v-7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7M3 16h18M6 10V6h12v4"/>',jobs:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/>',ask:'<path d="M20 12a8 8 0 0 1-11.8 7L4 20l1-4.2A8 8 0 1 1 20 12z"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'};
+// ───────── Back button (5 Dec 2026) ─────────
+// Tabs and sheets live in browser history without changing the address, so the phone's Back button
+// (Android, and the browser's Back) closes an open sheet first, then goes to the previous tab, and only
+// then leaves Loka. Before this, Back on any screen closed the home-screen app at once.
+//  • A tab change pushes one history entry; a deep link (#/go/…, #/room/…) replaces instead (navMode).
+//  • An open sheet has its own entry. Closing it with ✕ goes back one step; a tab change while it is open
+//    re-uses that entry, so Back never has to be pressed twice.
+//  • A reload keeps the tab the visitor was on.
+const NAV_TABS=['home','homes','jobs','ask','me','play','help','earn','wanted','about','rights','today','landed','guides','check','privacy','terms','admin','guide','tools'];
+let navTab=tab,navMode='',navIgnore=false,navClosePending=false;
+const navState=()=>history.state&&history.state.loka?history.state:null;
+function navInit(){try{const st=navState();
+ if(st&&!location.hash&&NAV_TABS.includes(st.tab)&&st.tab!=='admin'){tab=st.tab;navTab=tab}
+ history.replaceState({loka:1,tab},'');history.scrollRestoration='manual'}catch(e){}}
+// Called by render(): record a tab change.
+function navSync(){if(tab===navTab)return;navTab=tab;try{const st=navState();
+ if(navMode==='replace'||navClosePending||(st&&st.sheet)){navClosePending=false;history.replaceState({loka:1,tab},'')}
+ else history.pushState({loka:1,tab},'')}catch(e){}}
+function navSheetOpen(){try{if(navClosePending){navClosePending=false;return} // closed and reopened in one go: keep the entry
+ const st=navState();if(!(st&&st.sheet))history.pushState({loka:1,tab,sheet:1},'')}catch(e){}}
+// Waits one tick: if the same click goes on to change tab or open another sheet, that re-uses the entry.
+function navSheetClosed(){const st=navState();if(!(st&&st.sheet))return;navClosePending=true;
+ setTimeout(()=>{if(!navClosePending)return;navClosePending=false;const s2=navState();if(s2&&s2.sheet){navIgnore=true;history.back()}},0)}
+addEventListener('popstate',e=>{if(navIgnore){navIgnore=false;
+  // A sheet opened again before Back finished: give it its entry back.
+  if(document.getElementById('sheet')?.classList.contains('on')&&!(navState()&&navState().sheet))try{history.pushState({loka:1,tab,sheet:1},'')}catch(x){}
+  return}
+ const st=e.state&&e.state.loka?e.state:{tab:'home'};
+ if(document.getElementById('sheet')?.classList.contains('on'))closeSheet(true);
+ if(st.sheet)try{history.replaceState({loka:1,tab:st.tab},'')}catch(x){} // Forward into a sheet that is gone
+ const nt=NAV_TABS.includes(st.tab)?st.tab:'home';
+ if(nt!==tab){tab=nt;navTab=nt;render();scrollTo(0,0)}});
+navInit();
 // Sheets are dialogs: announced as such, focus moves in, Escape closes, focus returns where it was.
 let sheetFrom=null;
 function openSheet(html){const sh=document.getElementById('sheet'),inn=document.getElementById('sheetIn');
- if(!sh.classList.contains('on'))sheetFrom=document.activeElement;
+ if(!sh.classList.contains('on')){sheetFrom=document.activeElement;navSheetOpen()}
  inn.innerHTML=`<button class="x" data-a="close" aria-label="${t('Close','关闭')}">✕</button>`+html;
  inn.setAttribute('role','dialog');inn.setAttribute('aria-modal','true');const h=inn.querySelector('.tt');if(h){h.id='sheetTitle';inn.setAttribute('aria-labelledby','sheetTitle')}else inn.removeAttribute('aria-labelledby');
  sh.classList.add('on');document.documentElement.classList.add('lock');inn.tabIndex=-1;try{inn.focus({preventScroll:true})}catch(e){}}
-function closeSheet(){document.getElementById('sheet').classList.remove('on');document.documentElement.classList.remove('lock');
+function closeSheet(fromNav){const was=document.getElementById('sheet').classList.contains('on');document.getElementById('sheet').classList.remove('on');if(was&&!fromNav)navSheetClosed();document.documentElement.classList.remove('lock');
  if(sheetFrom&&document.contains(sheetFrom)){try{sheetFrom.focus({preventScroll:true})}catch(e){}}sheetFrom=null}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('sheet')?.classList.contains('on'))closeSheet()});
 // Copy, with fallbacks for in-app browsers (WeChat, Instagram) that block the clipboard API:

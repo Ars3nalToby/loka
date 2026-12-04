@@ -13,6 +13,8 @@ function motion(){const app=document.getElementById('app');if(!app)return;
  // Cards below the first screen fade up as they scroll into view.
  if(!('IntersectionObserver' in window))return;
  if(!revealIO)revealIO=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.target.classList.add('seen');revealIO.unobserve(e.target)}},{rootMargin:'0px 0px -6% 0px'});
+ // render() replaced every card: stop watching the old, now detached ones so they can be freed (audit 5 Dec 2026).
+ revealIO.disconnect();
  const fold=innerHeight;
  app.querySelectorAll('.card,.mini-room,.mz,.tile,.pv-s,.xhs a,.hcard,.door,.hb,.rule,.court,.lstep,.tr').forEach((el,i)=>{if(el.dataset.rv)return;el.dataset.rv=1;
   if(el.getBoundingClientRect().top>fold){el.classList.add('rv');el.style.setProperty('--j',i%4);revealIO.observe(el)}})}
