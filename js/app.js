@@ -71,7 +71,7 @@ function render(){
    <div class="row"><div><div class="tt">${sp(q.sport)[0]} ${esc(q.title)}</div><div class="meta">${when(q.start)} · ${esc(q.area)}</div></div>${badge(q)}</div>
    <span class="tag">${t(lv(q.level)[0],lv(q.level)[1])}</span><span class="tag">${q.price?'$'+q.price+t(' each','/人'):t('Free','免费')}</span>${inSquad(q)?`<span class="tag b">${t("You're in",'已上车')}</span>`:''}
    <div class="bar"><i style="width:${pct}%"></i></div><div class="foot"><span>${q.players.length}/${q.cap} ${t('in','人')}</span><span>${t('Host','局主')}: ${esc(q.host)}</span></div></button>`}).join('');
-  h+=`<button class="btn" data-a="new">+ ${t('Start a squad','发起一局')}</button>`;
+  h+=`${NO_SAMPLES?`<div class="card empty-board"><div class="tt">${t('Opening soon','即将开放')}</div><div class="meta">${t('This board isn\u2019t shared between phones yet, so posting is paused. Rooms, jobs and 求租 posts are live now.','这个板块还没有联网，所以暂停发布。房源、工作和求租已经开放。')}</div></div>`:''}<button class="btn" data-a="new">+ ${t('Start a squad','发起一局')}</button>`;
   if(filter==='all'||filter==='bad')h+=courtsHtml();
  }
  if(tab==='help'){
@@ -150,6 +150,7 @@ document.addEventListener('input',e=>{const id=e.target.id;
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='rd_av')rdAv();if(tab==='tools')calc()});
 document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('moref'))hfOpen=e.target.open},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b){if(e.target.id==='sheet')closeSheet();return}
+ if(SOON.has(b.dataset.a))return toast(t('Opening soon. This board isn\u2019t shared yet.','即将开放，这个板块还没联网。'));
  const a=b.dataset.a,v=b.dataset.v,q=S.squads.find(x=>x.id===v);
  if(a==='theme')return setTheme(!isDark(),b);
  if(a==='lmrooms'){hf={...HF0,z:zone(v)};rview='map';mapSel='';tab='homes';render();scrollTo(0,0);return}

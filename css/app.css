@@ -970,3 +970,6 @@ button,[data-a]{-webkit-tap-highlight-color:transparent;touch-action:manipulatio
 #nav button{position:relative}
 .ndot{position:absolute;top:6px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:#E4573D;box-shadow:0 0 0 2px var(--bg)}
 @media (prefers-reduced-motion:reduce){.admc.wait,.admc.wait em{animation:none}}
+
+/* Live site: boards that are not shared yet (config.js SOON) hide their post buttons. */
+html.soon [data-a=asknew],html.soon [data-a=newtask],html.soon [data-a=new],html.soon [data-a=join],html.soon [data-a=offer],html.soon [data-a=courtsq],html.soon [data-a=askreply]{display:none!important}

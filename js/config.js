@@ -19,3 +19,7 @@ const AUTH={url:'https://ksnjvgfptqhtydcmmqwm.supabase.co',key:'sb_publishable_J
  // the check on in Supabase, or nobody can sign in.
  captcha:'0x4AAAAAAGd3hofkz6ms24fo'};
 const NO_SAMPLES=!!AUTH.url&&(!/^(localhost|127\.)/.test(location.hostname)||/[?&]nosample\b/.test(location.search));
+// Ask, Squads and Favours still save only on the poster's own phone (no shared table yet), so on the live
+// site nobody else would ever see a post. Until each board is shared, posting there is switched off.
+const SOON=NO_SAMPLES?new Set(['asknew','askcreate','askreply','new','create','join','newtask','offer','courtsq']):new Set();
+if(NO_SAMPLES)document.documentElement.classList.add('soon');
