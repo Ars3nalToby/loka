@@ -23,6 +23,10 @@ try:
     for m in re.findall(r'.{0,30}(?:Infinity|NaN|undefined|\[object).{0,20}',txt):bad.append(f'{lang}/{tb}: {m!r}')
     for f in FAKE:
      if f in txt:bad.append(f'{lang}/{tb}: sample text {f!r}')
+    # 4 Dec 2026: Ask, Squads and Favours saved posts only on the poster's own phone, so nobody else saw them.
+    # Until a board is shared through the database, no post button for it may be visible on the live site.
+    vis=pg.evaluate("[...document.querySelectorAll('[data-a]')].filter(e=>SOON.has(e.dataset.a)&&e.offsetParent).map(e=>e.dataset.a)")
+    if vis:bad.append(f'{lang}/{tb}: post button for an unshared board is visible: {vis}')
   # a phone that saved the old demo data, plus one squad the visitor made
   pg=b.new_page();pg.goto('http://localhost:8346/');pg.wait_for_selector('#nav button');time.sleep(.5)
   pg.evaluate("S.squads.push({...S.squads[0],id:'mine1',title:'My own squad',host:'me'});save()")
