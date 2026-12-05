@@ -32,6 +32,9 @@ create table if not exists private.client_errors(
 create index if not exists client_errors_at on private.client_errors(at);
 create index if not exists client_errors_dedupe on private.client_errors(ver, msg, last_at);
 revoke all on private.client_errors from public, anon, authenticated;
+-- Row Level Security on with no policies: a second lock. The two functions below run as the table owner, which
+-- RLS does not apply to, so they still work. (Supabase's SQL Editor offers this when the table is created.)
+alter table private.client_errors enable row level security;
 
 create or replace function private.scrub(s text, max int) returns text
 language sql immutable set search_path = pg_catalog, pg_temp as $$
