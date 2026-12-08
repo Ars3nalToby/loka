@@ -33,7 +33,7 @@ await db.exec(`
   grant execute on function auth.uid() to anon, authenticated;
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-for (const f of ['001_init.sql', '002_lock_functions.sql', '003_lister_name.sql', '004_admin_emails.sql', '005_contact_reveal_limit.sql', '006_owner_alerts_report_guard.sql', '007_wanted.sql', '008_post_limit_qa_close.sql', '009_audit_fixes.sql', '010_contact_insert_review.sql', '011_revoke_extra_grants.sql', '012_room_details.sql', '013_ask_shared.sql', '014_client_errors.sql'])
+for (const f of ['001_init.sql', '002_lock_functions.sql', '003_lister_name.sql', '004_admin_emails.sql', '005_contact_reveal_limit.sql', '006_owner_alerts_report_guard.sql', '007_wanted.sql', '008_post_limit_qa_close.sql', '009_audit_fixes.sql', '010_contact_insert_review.sql', '011_revoke_extra_grants.sql', '012_room_details.sql', '013_ask_shared.sql', '014_client_errors.sql', '015_client_errors_cap.sql'])
   await db.exec(readFileSync(new URL('../../supabase/migrations/' + f, import.meta.url), 'utf8'));
 await db.exec(`insert into auth.users(id) values ('${A}'),('${B}'),('${ADM}'); update public.profiles set is_admin = true where id = '${ADM}';`);
 ok((await db.query('select count(*)::int c from public.suburbs')).rows[0].c === 53, '53 suburbs loaded from js/suburbs.js');
@@ -437,6 +437,17 @@ const cnt = (await db.query(`select count(*)::int c from private.client_errors`)
 ok(cnt <= 300, `[014] at most 300 new reports an hour are kept (kept ${cnt})`);
 r = await as('anon', `select private.scrub('x', 5)`);
 ok(!!r.err, '[014] nobody can call the scrub helper directly');
+
+// [015] The 300-an-hour cap alone let a stranger keep 300 × 24 × 30 ≈ 216,000 junk rows (~200 MB with the
+// index) for 30 days: close to the Free plan's 500 MB database limit, and the admin view (newest 100) buried.
+// Simulate a month-long flood (rows older than an hour, so the hourly cap does not stop them), then send more.
+await db.exec(`update private.client_errors set at = now() - interval '2 hours', last_at = now() - interval '2 hours'`);
+await db.exec(`insert into private.client_errors(msg, at, last_at) select 'old flood ' || g, now() - interval '2 hours', now() - interval '2 hours' from generate_series(1, 2100) g`);
+r = await as('anon', `select public.log_client_error('TypeError: real bug after a flood', null, 'homes', 'loka-v56', null)`);
+const tot = (await db.query(`select count(*)::int c from private.client_errors`)).rows[0].c;
+ok(!r.err && tot <= 2000, `[015] the error table never holds more than 2,000 reports in total (holds ${tot})`);
+r = await as(ADM, `select msg from public.client_errors_recent() where msg like '%real bug after a flood%'`);
+ok(r.rows && r.rows.length === 1, '[015] a real error sent after a flood is still kept (oldest reports make room)');
 
 console.log(fails ? `\n${fails} FAILED` : '\nAll database checks passed.');
 process.exit(fails ? 1 : 0);

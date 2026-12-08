@@ -93,8 +93,12 @@ npx eslint@9 <scripts in index.html order>   # see HANDOFF.md for the one-liner
 ## Robot check 3 Dec 2026
 - Turnstile built into sign-in (docs/AUTH.md). Site key live 3 Dec; owner enabled CAPTCHA in Supabase 3 Dec.
 
-## Audit 5 Dec 2026 (migration 014, written, NOT applied live yet)
+## Audit 5 Dec 2026 (migration 014, applied live 5 Dec)
 - App error reports: `public.log_client_error()` (anon + authenticated may call) writes to `private.client_errors`, which the API cannot read or write. Fields length-capped; emails, phone numbers and long numbers blanked in the browser and again in the database; same message within an hour only bumps a counter; at most 300 new rows an hour; rows expire after 30 days. Read only through `public.client_errors_recent()`, admins only. The Supabase advisor will list log_client_error as a SECURITY DEFINER function callable by signed-out users: intended.
 - `/api/live` refuses any query parameter other than `k`, so the edge cache cannot be skipped with made-up parameters.
 - Fonts self-hosted: CSP no longer allows fonts.googleapis.com / fonts.gstatic.com.
 - Tested offline: tests/db/rls_check.mjs [014] (12 checks), tests/errors.test.mjs, tests/live.test.mjs.
+
+## Maintenance 8 Dec 2026 (migration 015, written, NOT applied live yet)
+- Gap found in 014: the 300-an-hour cap alone let a signed-out stranger keep ~216,000 junk error rows for 30 days (~200 MB with the index; the Free plan database is 500 MB and goes read-only when full). 015 adds a hard ceiling: `private.client_errors` never holds more than 2,000 rows; when full the oldest make room, so a real error after a flood is still recorded. Everything else in 014 is unchanged. Tests: rls_check [015] (failed before, pass with 015). The app does not depend on 015.
+- Rotating area (week 50: database policies vs rls_check): live RLS on every public table; policies, triggers and grants match the repo. Live function bodies match the migration files (only comments and Windows line endings differ, from SQL Editor applies). Column UPDATE grants for `authenticated` are table-wide by design; every protected column is guarded by a BEFORE trigger (guard_listing, guard_profile, guard_ask, guard_report), all present and enabled live.
