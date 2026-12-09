@@ -74,7 +74,7 @@
       ]
     },
     {
-      "source": "/(robots.txt|sitemap.xml)",
+      "source": "/(robots.txt|llms.txt)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -111,6 +111,29 @@
     {
       "path": "/api/daily",
       "schedule": "0 17 * * *"
+    }
+  ],
+  "functions": {
+    "api/page.js": {
+      "includeFiles": "js/suburbs.js"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/page?k=sitemap"
+    },
+    {
+      "source": "/suburbs",
+      "destination": "/api/page?k=suburbs"
+    },
+    {
+      "source": "/suburbs/:s",
+      "destination": "/api/page?k=suburb&s=:s"
+    },
+    {
+      "source": "/room/:id",
+      "destination": "/api/page?k=room&id=:id"
     }
   ]
 }

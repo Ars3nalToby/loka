@@ -7,7 +7,12 @@ const ctx = vm.createContext({ t: (en) => en, LI: {}, ico: () => '', esc: (s) =>
   location: { origin: 'https://tobyloka.vercel.app', pathname: '/', hash: '' }, addEventListener: () => {}, history: {} });
 for (const f of ['rules.js', 'check.js', 'share.js']) vm.runInContext(readFileSync(new URL('../js/' + f, import.meta.url), 'utf8'), ctx);
 const x = { id: 'h2', rent: 230, bond: 920, adv: 2, agr: 'room', title: 'Double room', area: 'Sunnybank Hills', checks: { id: 'a', live: 'b', right: 'c' } };
-test('room link is a #/room/<id> link on the live site', () => assert.equal(vm.runInContext(`roomUrl('h2')`, ctx), 'https://tobyloka.vercel.app/#/room/h2'));
+test('sample rooms keep a #/room/<id> link', () => assert.equal(vm.runInContext(`roomUrl('h2')`, ctx), 'https://tobyloka.vercel.app/#/room/h2'));
+test('database rooms get a real /room/<uuid> address (Google + link previews)', () => {
+  const id = '3f2b8c1e-9a4d-4e2b-8f1a-0c9d8e7f6a5b';
+  assert.equal(vm.runInContext(`roomUrl('${id}')`, ctx), `https://tobyloka.vercel.app/room/${id}`);
+  assert.equal(vm.runInContext(`roomUrl('../evil')`, ctx), 'https://tobyloka.vercel.app/#/room/../evil');
+});
 test('Threads link uses the official post intent with text and url', () => {
   const u = new URL(vm.runInContext(`threadsUrl(${JSON.stringify(x)})`, ctx));
   assert.equal(u.origin + u.pathname, 'https://www.threads.com/intent/post');

@@ -12,7 +12,10 @@
 //  • Automatic posting from Loka's own accounts needs a Meta app, tokens and a server, and needs
 //    the shared database (task O2) so the server knows about new listings. Not built yet.
 
-const roomUrl=id=>`${location.origin}${location.pathname.replace(/index\.html$/,'')}#/room/${id}`;
+// Database rooms (UUID ids) get a real address, /room/<id> (api/page.js), so Google can index it and WeChat,
+// WhatsApp and Threads previews show the price and suburb. Anything else (local samples) keeps the #/room/ link.
+const ROOM_UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const roomUrl=id=>ROOM_UUID.test(id)?`${location.origin}/room/${id}`:`${location.origin}${location.pathname.replace(/index\.html$/,'')}#/room/${id}`;
 function shareText(x){const st=checkState(x);
  return S.lang==='zh'
   ?`🏠 $${x.rent}/周 · ${x.title} · ${x.area}\n${st.all?'Loka 已核实 ✓':`Loka 核实 ${st.done}/4`} · 中文 OK\n布村租房，按昆州规定检查过 👇`

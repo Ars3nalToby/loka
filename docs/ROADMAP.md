@@ -235,6 +235,7 @@ blocked on the real database, security advisor clean. Still to do:
 
 ### [ ] S4. One link per room, and a share card (Sonnet)
 
+> 10 Dec 2026 (Opus): database rooms now share as real `/room/<id>` pages with their own preview + Google indexing (api/page.js), plus `/suburbs/<name>`.
 > Mostly done 18 Nov 2026 (Opus): `#/room/<id>` links, share sheet with Threads, Instagram
 > story image with QR, WeChat text (see `docs/SOCIAL.md`). **Still to do:** `#/job/`,
 > `#/suburb/`, `#/zone/` routes, and testing inside WeChat's own browser on a real phone.

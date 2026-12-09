@@ -1,0 +1,19 @@
+# Loka · 布村生活站
+
+> Loka (https://lokabne.au) is a free, bilingual (English / 中文) notice board for rooms and jobs in Brisbane, Queensland, Australia. It covers the inner city and south side (CBD, St Lucia, Toowong, South Brisbane, Woolloongabba, Sunnybank, Sunnybank Hills, Mt Gravatt, Rochedale and more), for international students, working-holiday makers, new arrivals and locals.
+
+Every room and job is reviewed by a person before it appears and checked against Queensland rules: bond at most 4 weeks of rent and lodged with the RTA (Residential Tenancies Authority), rent in advance within the legal limit (2 weeks for a room), one fixed weekly price, and job pay never under the national minimum wage. Loka is not a real estate agent or an employer: it never negotiates, collects rent, bond or fees, or takes a commission. Contact details are shown only after a free sign-in.
+
+## Public pages
+
+- [Home](https://lokabne.au/): rooms, jobs, 求租 Wanted requests, Today in Brisbane
+- [Rooms by suburb](https://lokabne.au/suburbs): every covered suburb with its live rooms
+- [Privacy](https://lokabne.au/privacy)
+- [Terms of use](https://lokabne.au/terms)
+
+## Official sources Loka points to
+
+- [Residential Tenancies Authority (Queensland)](https://www.rta.qld.gov.au/)
+- [Fair Work Ombudsman](https://www.fairwork.gov.au/)
+
+Contact: hello@lokabne.au

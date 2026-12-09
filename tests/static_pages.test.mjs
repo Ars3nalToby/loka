@@ -15,10 +15,19 @@ test('static legal pages are bilingual, link home and carry no scripts', () => {
     assert.doesNotMatch(h, /data-a=/, 'in-app buttons left in ' + k);
   }
 });
-test('robots.txt allows crawling and names the sitemap; sitemap lists every public page', () => {
-  const r = fs.readFileSync('robots.txt', 'utf8'), s = fs.readFileSync('sitemap.xml', 'utf8');
+test('robots.txt allows crawling and names the sitemap; the live sitemap is served by api/page.js', () => {
+  const r = fs.readFileSync('robots.txt', 'utf8'), v = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
   assert.match(r, /User-agent: \*/); assert.doesNotMatch(r, /Disallow: \/\s*$/m); assert.match(r, /Sitemap: https:\/\/lokabne\.au\/sitemap\.xml/);
-  for (const u of ['https://lokabne.au/', 'https://lokabne.au/privacy', 'https://lokabne.au/terms']) assert.ok(s.includes(`<loc>${u}</loc>`), u);
+  // A static sitemap.xml file would win over the rewrite on Vercel and hide every room from Google.
+  assert.ok(!fs.existsSync('sitemap.xml'), 'remove the static sitemap.xml');
+  assert.ok(v.rewrites.some(x => x.source === '/sitemap.xml' && x.destination === '/api/page?k=sitemap'));
+  assert.ok(fs.existsSync('llms.txt'));
+});
+test('index.html: home JSON-LD is valid JSON with Organization and WebSite, title under 60 characters', () => {
+  const m = idx.match(/<script type="application\/ld\+json">([^<]+)<\/script>/); assert.ok(m, 'no JSON-LD');
+  const g = JSON.parse(m[1])['@graph'].map(x => x['@type']); assert.deepEqual(g, ['Organization', 'WebSite']);
+  const title = idx.match(/<title>([^<]+)<\/title>/)[1].replace(/&amp;/g, '&'); assert.ok(title.length <= 60, title);
+  const d = idx.match(/<meta name="description" content="([^"]+)"/)[1]; assert.ok(d.length >= 100 && d.length <= 170, d.length);
 });
 test('index.html: canonical, og:url, no noindex, crawlable text in both languages', () => {
   assert.match(idx, /<link rel="canonical" href="https:\/\/lokabne\.au\/">/);
